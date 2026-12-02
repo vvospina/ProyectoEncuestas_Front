@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EncuestasService, EstadisticasEncuesta, mensajeError } from '../../../core/services/encuestas.service';
 import { Encuesta } from '../../../shared/models/encuesta.models';
+import { ResumenIa } from './summary-ia/summary-ia';
 
 interface Bar {
   label: string;
@@ -25,13 +26,14 @@ const PREGUNTAS_INICIALES = 5;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, ResumenIa],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })
 export class Dashboard implements OnInit {
   private readonly encuestasService = inject(EncuestasService);
 
+  readonly activeTab = signal<'estadisticas' | 'resumen-ia'>('estadisticas');
   private readonly encuestas = signal<Encuesta[]>([]);
   private readonly estadisticas = signal<EstadisticasEncuesta | null>(null);
 

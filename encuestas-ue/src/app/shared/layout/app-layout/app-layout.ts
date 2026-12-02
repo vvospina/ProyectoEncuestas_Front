@@ -6,10 +6,11 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { ChatWidget } from '../../chat-widget/chat-widget';
 
 @Component({
   selector: 'app-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ChatWidget],
   templateUrl: './app-layout.html',
   styleUrl: './app-layout.scss',
 })

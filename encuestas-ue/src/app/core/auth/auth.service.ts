@@ -8,12 +8,14 @@ import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { firestoreDb } from '../config/firebase.config';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
+import { ChatHistoryService } from '../services/chat-history.service';
 const ROL_ADMIN = 1;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private auth: Auth = firebaseAuth;
   private http = inject(HttpClient);
+  private readonly chatHistory = inject(ChatHistoryService);
 
   currentUser = signal<User | null>(null);
   errorMessage = signal<string | null>(null);
@@ -169,6 +171,7 @@ export class AuthService {
   }
 
   async logout(): Promise<void> {
+    this.chatHistory.clear();
     await signOut(this.auth);
     this.router.navigate(['/session-closed']);
   }
@@ -184,6 +187,7 @@ export class AuthService {
 
   /** Un usuario inactivado por el administrador no puede seguir en la aplicación. */
   private async cerrarSesionPorInactivo(): Promise<void> {
+    this.chatHistory.clear();
     await signOut(this.auth);
     await this.router.navigate(['/login']);
     this.errorMessage.set('Tu cuenta se encuentra inactiva. Comunícate con el administrador.');

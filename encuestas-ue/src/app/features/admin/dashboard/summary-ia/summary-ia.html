@@ -1,0 +1,113 @@
+<section class="summary-ai" aria-labelledby="summary-ai-title">
+  <div class="summary-ai__header">
+    <h2 id="summary-ai-title">Resumen de encuestas con IA</h2>
+    <p>Selecciona el periodo y, si lo deseas, indica un enfoque para el análisis.</p>
+  </div>
+
+  <p class="summary-ai__notice" role="note">
+    Las respuestas abiertas se procesan con un servicio externo de IA; el resumen puede contener errores, verifica con las cifras
+  </p>
+
+  <form class="summary-ai__form" (ngSubmit)="generarResumen()">
+    <div class="summary-ai__dates">
+      <div>
+        <label for="summary-from" class="form-label">Desde</label>
+        <input
+          id="summary-from"
+          name="from"
+          type="date"
+          class="form-control"
+          required
+          [ngModel]="fechaDesde()"
+          (ngModelChange)="fechaDesde.set($event)"
+        />
+      </div>
+      <div>
+        <label for="summary-to" class="form-label">Hasta</label>
+        <input
+          id="summary-to"
+          name="to"
+          type="date"
+          class="form-control"
+          required
+          [ngModel]="fechaHasta()"
+          (ngModelChange)="fechaHasta.set($event)"
+        />
+      </div>
+    </div>
+
+    @if (errorFechas()) {
+      <p class="summary-ai__validation" role="alert">{{ errorFechas() }}</p>
+    }
+
+    <div>
+      <label for="summary-focus" class="form-label">Enfoque (opcional)</label>
+      <textarea
+        id="summary-focus"
+        name="focus"
+        class="form-control"
+        rows="3"
+        [maxlength]="maxEnfoque"
+        [ngModel]="enfoque()"
+        (ngModelChange)="enfoque.set($event)"
+        placeholder="Por ejemplo: tendencias de participación"
+      ></textarea>
+      <div class="summary-ai__counter">{{ enfoque().length }}/{{ maxEnfoque }}</div>
+    </div>
+
+    <button class="btn btn-primary" type="submit" [disabled]="!puedeGenerar()">
+      {{ cargando() ? 'Generando…' : 'Generar resumen' }}
+    </button>
+  </form>
+
+  @if (cargando()) {
+    <div class="summary-ai__loading" role="status" aria-live="polite">
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      Generando resumen...
+    </div>
+  }
+
+  @if (errorMensaje()) {
+    <p class="summary-ai__error" role="alert">{{ errorMensaje() }}</p>
+  }
+
+  @if (resultado(); as datos) {
+    @if (!datos.hasData) {
+      <p class="summary-ai__empty" role="status">
+        {{ datos.summary ?? 'No se encontraron respuestas en el periodo seleccionado.' }}
+      </p>
+    } @else {
+      @if (datos.summary) {
+        <div class="summary-ai__narrative" aria-live="polite">{{ datos.summary }}</div>
+      }
+
+      <div class="summary-ai__table-wrap">
+        <table class="table table-striped align-middle">
+          <caption class="visually-hidden">Cifras de las encuestas incluidas en el resumen</caption>
+          <thead>
+            <tr>
+              <th scope="col">Encuesta</th>
+              <th scope="col">Respuestas</th>
+              <th scope="col">Participación</th>
+              <th scope="col">Promedio</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (encuesta of datos.surveys; track encuesta.surveyId) {
+              <tr>
+                <th scope="row">{{ encuesta.title }}</th>
+                <td>{{ encuesta.totalSubmissions }}</td>
+                <td>{{ encuesta.participation }}%</td>
+                <td>{{ encuesta.averageScore }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4">No se recibieron cifras para mostrar.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</section>
