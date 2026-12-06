@@ -31,7 +31,9 @@
         </span>
       </div>
 
-      @if (estudiantes().length > 0) {
+      @if (cargando()) {
+        <app-ue-loader message="Cargando resultados de la encuesta" />
+      } @else if (estudiantes().length > 0) {
 
         @for (estudiante of estudiantes(); track estudiante.estudianteId) {
 

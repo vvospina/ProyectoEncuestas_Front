@@ -2,10 +2,11 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { EstudianteEncuestado } from '../../../../../shared/models/estudiante-encuestado.model';
 import { EncuestasService, mensajeError } from '../../../../../core/services/encuestas.service';
+import { UeLoaderComponent } from '../../../../../shared/ui/ue-loader/ue-loader';
 
 @Component({
   selector: 'app-survey-results',
-  imports: [RouterLink],
+  imports: [RouterLink, UeLoaderComponent],
   templateUrl: './survey-results.html',
   styleUrl: './survey-results.scss',
 })
@@ -17,6 +18,7 @@ export class SurveyResults implements OnInit {
 
   protected readonly encuestaNombre = signal('');
   protected readonly estudiantes = signal<EstudianteEncuestado[]>([]);
+  protected readonly cargando = signal(true);
 
   ngOnInit(): void {
     this.encuestasService.obtenerEncuestaPorId(this.encuestaId).subscribe({
@@ -25,8 +27,14 @@ export class SurveyResults implements OnInit {
     });
 
     this.encuestasService.listarEstudiantesQueRespondieron(this.encuestaId).subscribe({
-      next: (estudiantes) => this.estudiantes.set(estudiantes),
-      error: (err) => console.error('Error al cargar los estudiantes', err),
+      next: (estudiantes) => {
+        this.estudiantes.set(estudiantes);
+        this.cargando.set(false);
+      },
+      error: (err) => {
+        console.error('Error al cargar los estudiantes', err);
+        this.cargando.set(false);
+      },
     });
   }
 

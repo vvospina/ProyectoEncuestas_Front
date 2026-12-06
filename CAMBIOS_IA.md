@@ -1,0 +1,141 @@
+# CAMBIOS_IA
+
+## Paso 1 — Rama y bitácora
+- **Archivo:** `CAMBIOS_IA.md` (líneas 1-7).
+- **Antes:** No existía.
+- **Ahora:** Bitácora creada para registrar cada cambio aprobado, líneas, antes/después y motivo.
+- **Motivo:** Cumplir la trazabilidad solicitada; no se modifica código funcional en este paso.
+
+## Paso 2 — Modelos y servicio
+- **Archivo:** `encuestas-ue/src/app/shared/models/chat.model.ts` (líneas 1-49).
+  - **Antes:** No existía un modelo compartido para los contratos del chat y resumen.
+  - **Ahora:** Define mensajes, roles, solicitudes/respuestas y límites de contrato; el mensaje queda limitado a 400 caracteres según el backend actual.
+  - **Motivo:** Mantener contratos tipados y coherentes con la API disponible.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat-history.service.ts` (líneas 1-16).
+  - **Antes:** No había almacenamiento de historial para el asistente.
+  - **Ahora:** Mantiene mensajes en memoria mediante signal y ofrece operaciones para agregarlos y limpiarlos.
+  - **Motivo:** Compartir el estado de chat sin persistir conversaciones.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat.service.ts` (líneas 1-81).
+  - **Antes:** No existía cliente frontend para los endpoints de chat.
+  - **Ahora:** Envía ayuda/resumen, recorta a cinco mensajes y traduce errores 429/503 a mensajes amigables.
+  - **Motivo:** Centralizar las llamadas HTTP y proteger el contrato esperado por backend.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat.service.spec.ts` (líneas 1-115).
+  - **Antes:** No había pruebas para los contratos del asistente.
+  - **Ahora:** Prueba recorte del historial, límite de longitud, errores, resumen y limpieza del signal.
+  - **Motivo:** Verificar las reglas críticas de la integración antes de construir la interfaz.
+- **Archivo:** `CAMBIOS_IA.md` (líneas 9-29).
+  - **Antes:** La bitácora solo registraba la creación inicial.
+  - **Ahora:** Registra los archivos y razones de este paso.
+  - **Motivo:** Mantener la trazabilidad solicitada.
+
+## Paso 3 — Widget y limpieza de sesión
+- **Archivo:** `encuestas-ue/src/app/shared/models/chat.model.ts` (líneas 8-11).
+  - **Antes:** El mensaje local no conservaba los datos para soporte.
+  - **Ahora:** El modelo de conversación permite guardar `needsSupport` y `supportUrl` sin enviarlos al backend.
+  - **Motivo:** Mostrar soporte de forma segura manteniendo el contrato HTTP.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat-history.service.ts` (líneas 1-16).
+  - **Antes:** El historial solo admitía mensajes simples.
+  - **Ahora:** Admite mensajes de conversación con metadatos de soporte.
+  - **Motivo:** Compartir la respuesta completa con el widget.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat.service.ts` (líneas 39-45).
+  - **Antes:** La respuesta guardada solo incluía el texto.
+  - **Ahora:** Conserva los metadatos de soporte en el estado local.
+  - **Motivo:** Habilitar el enlace de soporte sin modificar el cuerpo enviado al modelo.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.ts` (líneas 1-86).
+  - **Antes:** No existía el widget.
+  - **Ahora:** Controla apertura, cierre, foco, scroll, contador, envío y errores.
+  - **Motivo:** Dar acceso al asistente desde las áreas autenticadas.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.html` (líneas 1-81).
+  - **Antes:** No existía interfaz de chat.
+  - **Ahora:** Presenta mensajes como texto, estado de escritura y enlace seguro de soporte.
+  - **Motivo:** Cumplir el flujo accesible sin renderizar HTML recibido.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.scss` (líneas 1-228).
+  - **Antes:** No había estilos para el chat.
+  - **Ahora:** Añade panel flotante responsive con espacio de área segura móvil.
+  - **Motivo:** Evitar que el panel tape la navegación y adaptarlo a Android.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.spec.ts` (líneas 1-84).
+  - **Antes:** No había pruebas del widget.
+  - **Ahora:** Verifica apertura/cierre, foco, envío, límite y enlace externo seguro.
+  - **Motivo:** Cubrir interacciones críticas del chat.
+- **Archivo:** `encuestas-ue/src/app/shared/layout/app-layout/app-layout.ts` (líneas 9, 13).
+  - **Antes:** El layout común no importaba el widget.
+  - **Ahora:** Incluye el componente standalone en sus imports.
+  - **Motivo:** Compartirlo entre las áreas ADMIN y STUDENT.
+- **Archivo:** `encuestas-ue/src/app/shared/layout/app-layout/app-layout.html` (línea 131).
+  - **Antes:** No se renderizaba el widget en el layout.
+  - **Ahora:** Monta el chat fuera del contenido de cada ruta.
+  - **Motivo:** Mantenerlo disponible en ambas áreas.
+- **Archivo:** `encuestas-ue/src/app/core/auth/auth.service.ts` (líneas 11, 18, 173-175, 189-191).
+  - **Antes:** Los dos cierres de sesión no limpiaban el historial.
+  - **Ahora:** Limpian el estado en memoria antes de cerrar sesión manualmente o por inactividad.
+  - **Motivo:** Evitar que una conversación pase a otra sesión sin cambiar navegación ni autenticación.
+- **Archivo:** `CAMBIOS_IA.md` (líneas 31-75).
+  - **Antes:** La bitácora no registraba el widget ni la limpieza de sesión.
+  - **Ahora:** Registra los archivos y motivos de este paso.
+  - **Motivo:** Mantener la trazabilidad solicitada.
+
+## Paso 4 — Resumen IA administrativo
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/summary-ia/summary-ia.ts` (líneas 1-84).
+  - **Antes:** No existía una vista para pedir resúmenes con IA.
+  - **Ahora:** Valida fechas (máximo 31 días inclusivos) y enfoque (máximo 300), controla estados y solicita el resumen.
+  - **Motivo:** Separar el flujo IA de las estadísticas existentes.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/summary-ia/summary-ia.html` (líneas 1-113).
+  - **Antes:** No había interfaz de resumen IA.
+  - **Ahora:** Muestra formulario, aviso, narrativa en texto y cifras exactas; sin tabla si no hay datos.
+  - **Motivo:** Distinguir las cifras del backend del texto narrativo del modelo.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/summary-ia/summary-ia.scss` (líneas 1-99).
+  - **Antes:** No había estilos para la nueva vista.
+  - **Ahora:** Estiliza el formulario, estados, narrativa y tabla responsive.
+  - **Motivo:** Integrar la vista con el estilo existente en escritorio y móvil.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/summary-ia/summary-ia.spec.ts` (líneas 1-91).
+  - **Antes:** No había pruebas del resumen IA.
+  - **Ahora:** Verifica rango inclusivo, límite de enfoque, cifras exactas y respuesta sin datos.
+  - **Motivo:** Cubrir validaciones y contrato del backend.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/dashboard.ts` (líneas 5, 29, 36).
+  - **Antes:** El dashboard no importaba una vista de resumen ni tenía selección de pestaña.
+  - **Ahora:** Importa el componente IA y agrega un signal de pestaña activa.
+  - **Motivo:** Integrar la función sin sustituir el dashboard general.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/dashboard.html` (líneas 1-281).
+  - **Antes:** Solo mostraba resultados generales.
+  - **Ahora:** Añade navegación entre estadísticas y resumen IA, conservando el contenido existente en su vista.
+  - **Motivo:** Incorporar la pestaña solicitada sin cambiar el flujo actual de estadísticas.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/dashboard.scss` (líneas 20-47).
+  - **Antes:** No había estilos de navegación entre vistas.
+  - **Ahora:** Agrega el estilo de las pestañas seleccionadas y el foco visible.
+  - **Motivo:** Mantener consistencia visual y navegación accesible.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.scss` (líneas 135-146).
+  - **Antes:** El enlace de soporte se presentaba como texto subrayado.
+  - **Ahora:** Se presenta con apariencia de botón manteniendo semántica y apertura segura.
+  - **Motivo:** Cumplir la acción de contacto solicitada y distinguirla visualmente.
+- **Archivo:** `encuestas-ue/src/app/features/admin/dashboard/dashboard.spec.ts` (líneas 1-48).
+  - **Antes:** Solo verificaba la creación del dashboard.
+  - **Ahora:** Comprueba que se puede abrir la pestaña IA sin reemplazar el dashboard existente.
+  - **Motivo:** Cubrir la integración entre ambas vistas.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat.service.ts` (líneas 57-60).
+  - **Antes:** El contexto enviado conservaba respuestas previas sin límite de longitud.
+  - **Ahora:** Limita cada mensaje del contexto a 400 caracteres.
+  - **Motivo:** Evitar que una respuesta larga del asistente sea rechazada por el límite vigente del backend.
+- **Archivo:** `encuestas-ue/src/app/core/services/chat.service.spec.ts` (líneas 65-73).
+  - **Antes:** No verificaba la longitud de respuestas previas en el contexto.
+  - **Ahora:** Comprueba que el contexto no exceda el límite backend.
+  - **Motivo:** Proteger futuras consultas tras respuestas largas.
+- **Archivo:** `CAMBIOS_IA.md` (líneas 77-125).
+  - **Antes:** La bitácora no registraba la nueva pestaña IA.
+  - **Ahora:** Registra los archivos y motivos de este paso.
+  - **Motivo:** Mantener la trazabilidad solicitada.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.ts` (líneas 66-67).
+  - **Antes:** El envío del formulario dependía de `(ngSubmit)` aunque el widget no importaba `FormsModule`.
+  - **Ahora:** `sendMessage` recibe el evento nativo opcional y cancela el envío por defecto del navegador.
+  - **Motivo:** Hacer funcional el envío del chat sin agregar dependencias ni módulos.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.html` (línea 48).
+  - **Antes:** El formulario usaba el evento Angular `(ngSubmit)`.
+  - **Ahora:** Usa `(submit)` y pasa el evento a `sendMessage`.
+  - **Motivo:** Alinear la plantilla con los imports existentes del componente.
+- **Archivo:** `encuestas-ue/src/app/shared/chat-widget/chat-widget.spec.ts` (líneas 59-63).
+  - **Antes:** La prueba no ejercitaba el envío desde el botón del formulario.
+  - **Ahora:** La prueba hace clic en el botón y verifica el mensaje enviado y el enlace de soporte.
+  - **Motivo:** Validar el flujo real del formulario.
+- **Archivo:** `CAMBIOS_IA.md` (líneas 127-141).
+  - **Antes:** La bitácora no registraba el ajuste del evento `submit`.
+  - **Ahora:** Documenta el cambio en componente, plantilla y prueba.
+  - **Motivo:** Mantener la trazabilidad solicitada.

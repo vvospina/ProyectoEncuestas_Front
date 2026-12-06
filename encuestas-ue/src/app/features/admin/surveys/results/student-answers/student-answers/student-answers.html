@@ -66,7 +66,9 @@
 
     <section class="answers-list">
 
-      @if (respuestasFiltradas().length > 0) {
+      @if (cargando()) {
+        <app-ue-loader message="Cargando respuestas del estudiante" />
+      } @else if (respuestasFiltradas().length > 0) {
 
         @for (respuesta of respuestasFiltradas(); track respuesta.preguntaId) {
 

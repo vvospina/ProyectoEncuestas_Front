@@ -1,3 +1,7 @@
+@if (auth.loading()) {
+  <app-ue-loader [fullscreen]="true" message="Iniciando sesión" />
+}
+
 <main class="login-page d-flex align-items-center justify-content-center">
   <div class="w-100" style="max-width: 480px">
     <header class="login-header text-center mb-4">
@@ -20,12 +24,16 @@
                 type="email"
                 class="form-control"
                 formControlName="email"
-                placeholder="usuario@ejemplo.com"
+                placeholder="usuario@uniempresarial.edu.co"
                 [class.is-invalid]="form.controls.email.invalid && form.controls.email.touched"
               />
             </div>
             @if (form.controls.email.invalid && form.controls.email.touched) {
-              <p class="invalid-feedback d-block">Escribe un correo válido.</p>
+              @if (form.controls.email.hasError('dominioNoPermitido')) {
+                <p class="invalid-feedback d-block">Usa tu correo institucional (@uniempresarial.edu.co).</p>
+              } @else {
+                <p class="invalid-feedback d-block">Escribe un correo válido.</p>
+              }
             }
           </div>
 
@@ -57,8 +65,25 @@
             }
           </div>
 
+          @if (auth.emailVerificationSent()) {
+            <p class="alert alert-success py-2" role="status">
+              Te enviamos un enlace de verificación a <strong>{{ auth.emailVerificationSent() }}</strong>. Revisa tu bandeja de entrada o Spam, confirma tu correo y luego inicia sesión.
+            </p>
+          }
+
           @if (auth.errorMessage()) {
             <p class="alert alert-danger py-2" role="alert">{{ auth.errorMessage() }}</p>
+          }
+
+          @if (auth.canResendVerification()) {
+            <button
+              type="button"
+              class="btn btn-outline-primary w-100 mb-3 fw-semibold"
+              (click)="reenviarVerificacion()"
+              [disabled]="auth.loading()"
+            >
+              Reenviar correo de verificación
+            </button>
           }
 
           <button
@@ -72,23 +97,6 @@
             Iniciar sesión
           </button>
         </form>
-
-        <p class="login-divider my-4"><span>o</span></p>
-
-        <button
-          type="button"
-          class="btn btn-outline-secondary w-100 btn-microsoft text-uppercase fw-bold"
-          (click)="loginConMicrosoft()"
-          [disabled]="auth.loading()"
-        >
-          <svg class="ms-logo" viewBox="0 0 21 21" width="18" height="18" aria-hidden="true">
-            <rect x="1" y="1" width="9" height="9" fill="#f25022" />
-            <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
-            <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
-            <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
-          </svg>
-          Iniciar sesión con Microsoft
-        </button>
 
         <p class="text-center mt-4 mb-0">
           <a routerLink="/forgot-password" class="small forgot-password-link">¿Olvidaste tu contraseña?</a>

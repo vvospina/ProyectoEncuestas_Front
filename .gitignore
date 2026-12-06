@@ -1,1 +1,17 @@
 node_modules/
+encuestas-ue/node_modules/
+encuestas-ue/dist/
+encuestas-ue/.angular/
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+deploy.env
+*.log
+*.pem
+*.key
+encuestas-ue/src/environment/environment.ts
+encuestas-ue/src/environment/environment.development.ts
+encuestas-ue/src/environments/environment.ts
+encuestas-ue/src/environments/environment.development.ts

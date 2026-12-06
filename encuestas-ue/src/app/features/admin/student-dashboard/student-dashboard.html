@@ -1,161 +1,322 @@
-<div class="student-dashboard-page container-fluid">
+<div class="group-analytics-page container-fluid">
   <header class="page-header mb-4">
-    <div>
-      <span class="small fw-bold text-primary text-uppercase">Análisis individual</span>
-      <h1 class="h2 fw-bold mt-1">Estadísticas por persona</h1>
-      <p class="text-secondary mb-0">Consulta las encuestas respondidas, pendientes y las respuestas de cada persona.</p>
-    </div>
+    <span class="small fw-bold text-primary text-uppercase">Análisis segmentado</span>
+    <h1 class="h2 fw-bold mt-1">Estadísticas por grupo, salón y filtros</h1>
+    <p class="text-secondary mb-0">
+      Agrupa la participación por grupo, salón, carrera o semestre y filtra por cualquier parámetro o encuesta.
+    </p>
   </header>
 
   @if (errorMensaje()) {
     <div class="alert alert-danger" role="alert">{{ errorMensaje() }}</div>
   }
 
-  <section class="student-picker card shadow-sm p-3 p-md-4" aria-labelledby="student-picker-title">
-    <div class="student-picker__heading d-flex align-items-start justify-content-between gap-3 mb-3">
-      <div>
-        <h2 id="student-picker-title" class="h6 fw-bold mb-1">Seleccionar persona</h2>
-        <p class="small text-secondary mb-0">Busca por nombre o correo electrónico.</p>
-      </div>
-      <span class="student-picker__count badge text-bg-light">
-        {{ estudiantes().length }} {{ estudiantes().length === 1 ? 'persona activa' : 'personas activas' }}
-      </span>
+  <!-- Selector de dimensión de agrupación -->
+  <section class="filters-panel card shadow-sm p-3 p-md-4 mb-4" aria-label="Filtros y agrupación">
+    <div class="dimension-tabs mb-3" role="tablist" aria-label="Agrupar estadísticas por">
+      @for (opcion of opcionesAgrupacion; track opcion.value) {
+        <button
+          type="button"
+          role="tab"
+          class="dimension-tab"
+          [class.dimension-tab--active]="groupBy() === opcion.value"
+          [attr.aria-selected]="groupBy() === opcion.value"
+          (click)="cambiarAgrupacion(opcion.value)"
+        >
+          <i class="bi" [class]="opcion.icon"></i>
+          <span>{{ opcion.label }}</span>
+        </button>
+      }
     </div>
 
-    <label for="student-search" class="form-label">Persona</label>
-    <input
-      id="student-search"
-      type="search"
-      class="form-control"
-      placeholder="Nombre o correo"
-      [value]="terminoBusqueda()"
-      (input)="buscarEstudiante($event)"
-      autocomplete="off"
-      aria-controls="student-options"
-    />
+    <div class="filters-grid">
+      <div class="filter-field">
+        <label for="filter-survey" class="form-label">Encuesta</label>
+        <select
+          id="filter-survey"
+          class="form-select form-select-sm"
+          [value]="filtroEncuesta()"
+          (change)="actualizarFiltro('encuesta', $event)"
+        >
+          <option value="">Todas las encuestas</option>
+          @for (encuesta of reporte()?.availableFilters?.surveys ?? []; track encuesta.surveyId) {
+            <option [value]="encuesta.surveyId">{{ encuesta.title }}</option>
+          }
+        </select>
+      </div>
 
-    @if (cargandoEstudiantes()) {
-      <p class="status-message text-center text-secondary p-3" role="status">Cargando personas…</p>
-    } @else if (estudiantes().length === 0) {
-      <p class="status-message text-center text-secondary p-3">No hay personas activas para mostrar.</p>
-    } @else if (estudiantesFiltrados().length > 0) {
-      <ul id="student-options" class="student-options row g-2">
-        @for (estudiante of estudiantesFiltrados(); track estudiante.id) {
-          <li class="col-12 col-md-6">
-            <button
-              type="button"
-              class="student-option d-flex align-items-center gap-3 w-100 p-3 rounded bg-white text-start"
-              [class.student-option--selected]="estudianteSeleccionado()?.id === estudiante.id"
-              (click)="seleccionarEstudiante(estudiante)"
-            >
-              <span class="student-option__avatar d-flex align-items-center justify-content-center rounded-circle bg-light text-secondary flex-shrink-0" aria-hidden="true">
-                <i class="bi bi-person"></i>
-              </span>
-              <span class="student-option__info text-truncate">
-                <strong class="d-block text-truncate">{{ estudiante.name }}</strong>
-                <small class="d-block text-truncate text-secondary">{{ estudiante.email }}</small>
-              </span>
-            </button>
-          </li>
-        }
-      </ul>
-      @if (estudiantes().length > estudiantesFiltrados().length) {
-        <p class="student-picker__hint small text-secondary mt-2 mb-0">Escribe para acotar la búsqueda; se muestran hasta 10 coincidencias.</p>
+      <div class="filter-field">
+        <label for="filter-group" class="form-label">Grupo</label>
+        <select
+          id="filter-group"
+          class="form-select form-select-sm"
+          [value]="filtroGrupo()"
+          (change)="actualizarFiltro('grupo', $event)"
+        >
+          <option value="">Todos los grupos</option>
+          @for (grupo of reporte()?.availableFilters?.academicGroups ?? []; track grupo) {
+            <option [value]="grupo">{{ grupo }}</option>
+          }
+          <option value="SIN_ASIGNAR">Sin grupo asignado</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter-classroom" class="form-label">Salón</label>
+        <select
+          id="filter-classroom"
+          class="form-select form-select-sm"
+          [value]="filtroSalon()"
+          (change)="actualizarFiltro('salon', $event)"
+        >
+          <option value="">Todos los salones</option>
+          @for (salon of reporte()?.availableFilters?.classrooms ?? []; track salon) {
+            <option [value]="salon">{{ salon }}</option>
+          }
+          <option value="SIN_ASIGNAR">Sin salón asignado</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter-career" class="form-label">Carrera</label>
+        <select
+          id="filter-career"
+          class="form-select form-select-sm"
+          [value]="filtroCarrera()"
+          (change)="actualizarFiltro('carrera', $event)"
+        >
+          <option value="">Todas las carreras</option>
+          @for (carrera of reporte()?.availableFilters?.careers ?? []; track carrera) {
+            <option [value]="carrera">{{ carrera }}</option>
+          }
+          <option value="SIN_ASIGNAR">Sin carrera asignada</option>
+        </select>
+      </div>
+
+      <div class="filter-field">
+        <label for="filter-semester" class="form-label">Semestre</label>
+        <select
+          id="filter-semester"
+          class="form-select form-select-sm"
+          [value]="filtroSemestre()"
+          (change)="actualizarFiltro('semestre', $event)"
+        >
+          <option value="">Todos</option>
+          @for (sem of reporte()?.availableFilters?.semesters ?? []; track sem) {
+            <option [value]="sem">Semestre {{ sem }}</option>
+          }
+        </select>
+      </div>
+
+      @if (hayFiltrosActivos()) {
+        <div class="filter-field filter-field--action">
+          <button type="button" class="btn btn-outline-secondary btn-sm w-100" (click)="limpiarFiltros()">
+            <i class="bi bi-x-lg me-1"></i> Limpiar
+          </button>
+        </div>
       }
-    } @else {
-      <p class="status-message text-center text-secondary p-3">No hay coincidencias para la búsqueda.</p>
-    }
+    </div>
   </section>
 
-  @if (estudianteSeleccionado(); as estudiante) {
-    <header class="student-heading d-flex align-items-center gap-3 mt-4 mb-3">
-      <div class="student-heading__avatar d-flex align-items-center justify-content-center rounded-circle bg-light text-secondary flex-shrink-0" aria-hidden="true">
-        <i class="bi bi-person"></i>
-      </div>
-      <div>
-        <h2 class="h5 fw-bold mb-1">{{ estudiante.name }}</h2>
-        <p class="text-secondary mb-0">{{ estudiante.email }}</p>
-      </div>
-    </header>
+  @if (cargando()) {
+    <app-ue-loader message="Analizando participación por grupo y filtros" />
+  } @else if (reporte(); as datos) {
+    <!-- KPIs globales -->
+    <section class="summary-grid mb-4" aria-label="Resumen general del segmento">
+      <article class="summary-card card shadow-sm p-3">
+        <span class="summary-card__label">Estudiantes en filtro</span>
+        <strong class="summary-card__value">{{ datos.summary.totalStudents }}</strong>
+      </article>
+      <article class="summary-card card shadow-sm p-3">
+        <span class="summary-card__label">Segmentos ({{ dimensionActual().label.toLowerCase() }})</span>
+        <strong class="summary-card__value">{{ datos.summary.activeGroups }}</strong>
+      </article>
+      <article class="summary-card card shadow-sm p-3">
+        <span class="summary-card__label">Respuestas registradas</span>
+        <strong class="summary-card__value">{{ datos.summary.totalResponses }}</strong>
+      </article>
+      <article class="summary-card card shadow-sm p-3">
+        <span class="summary-card__label">Participación global</span>
+        <strong class="summary-card__value text-primary">{{ datos.summary.avgParticipation }}%</strong>
+      </article>
+    </section>
 
-    @if (cargandoDashboard()) {
-      <p class="status-message text-center text-secondary p-3" role="status">Cargando las estadísticas de la persona…</p>
-    } @else if (dashboard(); as datos) {
-      <section class="summary-grid row g-3 mb-4" aria-label="Resumen de encuestas">
-        <article class="col-12 col-sm-6">
-          <div class="summary-card card shadow-sm h-100 p-3">
-            <span class="small fw-semibold text-secondary">Encuestas respondidas</span>
-            <strong class="h3 mb-0">{{ datos.answeredSurveys.length }}</strong>
-          </div>
-        </article>
-        <article class="col-12 col-sm-6">
-          <div class="summary-card card shadow-sm h-100 p-3">
-            <span class="small fw-semibold text-secondary">Encuestas pendientes</span>
-            <strong class="h3 mb-0">{{ datos.pendingSurveys.length }}</strong>
-          </div>
-        </article>
-      </section>
-
-      <section class="survey-section mt-4" aria-labelledby="answered-title">
-        <div class="section-heading d-flex align-items-center justify-content-between mb-3">
-          <h2 id="answered-title" class="h5 fw-bold mb-0">Respondidas</h2>
-          <span class="small text-secondary">{{ datos.answeredSurveys.length }}</span>
+    @if (datos.groups.length === 0) {
+      <div class="empty-state card shadow-sm p-4 text-center">
+        <i class="bi bi-funnel empty-state__icon"></i>
+        <h2 class="h6 fw-bold mt-2 mb-1">Sin resultados para estos filtros</h2>
+        <p class="small text-secondary mb-3">
+          No hay estudiantes activos que coincidan con la combinación de filtros actual.
+        </p>
+        @if (hayFiltrosActivos()) {
+          <button type="button" class="btn btn-primary btn-sm mx-auto" (click)="limpiarFiltros()">
+            Ver todos los segmentos
+          </button>
+        }
+      </div>
+    } @else {
+      <!-- Tarjetas de segmentos -->
+      <section class="mb-4" aria-label="Segmentos encontrados">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <h2 class="h6 fw-bold mb-0">Segmentos {{ dimensionActual().label.toLowerCase() }}</h2>
+          <span class="small text-secondary">{{ datos.groups.length }} en total</span>
         </div>
 
-        @if (datos.answeredSurveys.length > 0) {
-          <div class="survey-list d-grid gap-3">
-            @for (encuesta of datos.answeredSurveys; track encuesta.surveyId) {
-              <article class="survey-card card shadow-sm p-3">
-                <header class="survey-card__header d-flex align-items-start justify-content-between gap-3 mb-3">
-                  <h3 class="h6 fw-bold mb-0">{{ encuesta.surveyTitle }}</h3>
-                  <time class="small text-secondary text-nowrap" [attr.datetime]="encuesta.submittedAt">{{ formatDate(encuesta.submittedAt) }}</time>
-                </header>
-                <dl class="answer-list mb-0">
-                  @for (detalle of encuesta.details; track $index) {
-                    <div class="answer-item border-top pt-2">
-                      <dt class="small fw-semibold text-secondary">{{ detalle.questionText }}</dt>
-                      <dd class="mb-0 mt-1">{{ detalle.answer }}</dd>
+        <div class="groups-grid">
+          @for (grupo of datos.groups; track grupo.key) {
+            <button
+              type="button"
+              class="group-card text-start"
+              [class.group-card--selected]="grupoSeleccionado()?.key === grupo.key"
+              (click)="seleccionarGrupo(grupo)"
+            >
+              <div class="group-card__top">
+                <strong class="group-card__title">{{ grupo.label }}</strong>
+                <span class="group-card__rate">{{ grupo.participationRate }}%</span>
+              </div>
+
+              <div class="group-card__bar" aria-hidden="true">
+                <div class="group-card__bar-fill" [style.width.%]="grupo.participationRate"></div>
+              </div>
+
+              <div class="group-card__meta">
+                <span><i class="bi bi-people"></i> {{ grupo.studentCount }} est.</span>
+                <span><i class="bi bi-check2-circle"></i> {{ grupo.totalResponses }} resp.</span>
+                <span><i class="bi bi-clock"></i> {{ grupo.pendingCount }} pend.</span>
+              </div>
+            </button>
+          }
+        </div>
+      </section>
+
+      <!-- Detalle del segmento seleccionado -->
+      @if (grupoSeleccionado(); as actual) {
+        <section class="detail-panel card shadow-sm p-3 p-md-4" aria-label="Detalle del segmento seleccionado">
+          <div class="detail-panel__header">
+            <div>
+              <span class="badge text-bg-light text-secondary mb-1">{{ dimensionActual().label }}</span>
+              <h2 class="h5 fw-bold mb-0">{{ actual.label }}</h2>
+            </div>
+            <div class="detail-panel__badges">
+              <span class="pill pill--info">{{ actual.studentCount }} estudiantes</span>
+              <span class="pill pill--success">{{ actual.totalResponses }} respuestas</span>
+              <span class="pill pill--warn">{{ actual.pendingCount }} pendientes</span>
+            </div>
+          </div>
+
+          <!-- Desglose por encuesta -->
+          <div class="mt-4">
+            <h3 class="h6 fw-bold mb-2">Participación por encuesta</h3>
+            @if (actual.surveys.length === 0) {
+              <p class="small text-secondary mb-0">No hay encuestas publicadas o cerradas para este filtro.</p>
+            } @else {
+              <div class="survey-breakdown-list">
+                @for (enc of actual.surveys; track enc.surveyId) {
+                  <article class="survey-breakdown-item">
+                    <div class="survey-breakdown-item__info">
+                      <strong>{{ enc.title }}</strong>
+                      <div class="survey-breakdown-item__sub">
+                        <span>{{ enc.responsesCount }} respondieron</span>
+                        <span>·</span>
+                        <span>{{ enc.pendingStudents }} pendientes</span>
+                        <span>·</span>
+                        <span>{{ enc.participationRate }}% participación</span>
+                      </div>
+                    </div>
+                    <a
+                      [routerLink]="['/admin/surveys', enc.surveyId, 'results']"
+                      class="btn btn-outline-primary btn-sm text-nowrap"
+                    >
+                      <i class="bi bi-bar-chart me-1"></i> Resultados
+                    </a>
+                  </article>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Integrantes del grupo (con opción de ver sus respuestas) -->
+          <div class="mt-4">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+              <h3 class="h6 fw-bold mb-0">Integrantes en {{ actual.label }}</h3>
+              <span class="small text-secondary">Haz clic en un integrante para ver sus respuestas</span>
+            </div>
+
+            <div class="members-list">
+              @for (est of actual.students; track est.id) {
+                <div class="member-wrapper">
+                  <button
+                    type="button"
+                    class="member-row"
+                    [class.member-row--active]="estudianteDetalle()?.id === est.id"
+                    (click)="verDetalleEstudiante(est)"
+                  >
+                    <div class="member-row__identity">
+                      <strong>{{ est.name }}</strong>
+                      <small>{{ est.email }}</small>
+                      <div class="member-row__tags">
+                        @if (est.academicGroup) {
+                          <span>Grupo: {{ est.academicGroup }}</span>
+                        }
+                        @if (est.classroom) {
+                          <span>Salón: {{ est.classroom }}</span>
+                        }
+                        @if (est.career) {
+                          <span>{{ est.career }}</span>
+                        }
+                        @if (est.semester) {
+                          <span>Sem. {{ est.semester }}</span>
+                        }
+                      </div>
+                    </div>
+
+                    <div class="member-row__counts">
+                      <span class="badge text-bg-success-subtle text-success">{{ est.answeredCount }} resp.</span>
+                      <span class="badge text-bg-warning-subtle text-warning-emphasis">{{ est.pendingCount }} pend.</span>
+                      <i
+                        class="bi"
+                        [class.bi-chevron-up]="estudianteDetalle()?.id === est.id"
+                        [class.bi-chevron-down]="estudianteDetalle()?.id !== est.id"
+                      ></i>
+                    </div>
+                  </button>
+
+                  @if (estudianteDetalle()?.id === est.id) {
+                    <div class="member-detail">
+                      @if (cargandoEstudiante()) {
+                        <app-ue-loader size="sm" message="Cargando respuestas" />
+                      } @else if (dashboardEstudiante(); as estDash) {
+                        @if (estDash.answeredSurveys.length > 0) {
+                          <div class="d-grid gap-2">
+                            @for (encResp of estDash.answeredSurveys; track encResp.surveyId) {
+                              <div class="member-answer-card">
+                                <div class="d-flex justify-content-between gap-2 mb-2">
+                                  <strong>{{ encResp.surveyTitle }}</strong>
+                                  <small class="text-secondary">{{ formatDate(encResp.submittedAt) }}</small>
+                                </div>
+                                <dl class="mb-0">
+                                  @for (det of encResp.details; track $index) {
+                                    <div class="border-top pt-2 mt-2">
+                                      <dt class="small text-secondary fw-semibold">{{ det.questionText }}</dt>
+                                      <dd class="mb-0 small">{{ det.answer }}</dd>
+                                    </div>
+                                  }
+                                </dl>
+                              </div>
+                            }
+                          </div>
+                        } @else {
+                          <p class="small text-secondary mb-0">Aún no ha respondido encuestas.</p>
+                        }
+                      }
                     </div>
                   }
-                </dl>
-              </article>
-            }
-          </div>
-        } @else {
-          <p class="empty-state text-center text-secondary p-3 border rounded">Esta persona todavía no ha respondido encuestas.</p>
-        }
-      </section>
-
-      <section class="survey-section mt-4" aria-labelledby="pending-title">
-        <div class="section-heading d-flex align-items-center justify-content-between mb-3">
-          <h2 id="pending-title" class="h5 fw-bold mb-0">Pendientes</h2>
-          <span class="small text-secondary">{{ datos.pendingSurveys.length }}</span>
-        </div>
-
-        @if (datos.pendingSurveys.length > 0) {
-          <div class="survey-list d-grid gap-3">
-            @for (encuesta of datos.pendingSurveys; track encuesta.surveyId) {
-              <article class="pending-card card shadow-sm d-flex flex-row align-items-center justify-content-between gap-3 p-3">
-                <div>
-                  <h3 class="h6 fw-bold mb-1">{{ encuesta.title }}</h3>
-                  <p class="small text-secondary mb-0">
-                    @if (encuesta.closeDate) {
-                      Cierra el {{ formatDate(encuesta.closeDate) }}
-                    } @else {
-                      Sin fecha de cierre
-                    }
-                  </p>
                 </div>
-                <span class="pending-badge badge rounded-pill text-bg-warning">Pendiente</span>
-              </article>
-            }
+              }
+            </div>
           </div>
-        } @else {
-          <p class="empty-state text-center text-secondary p-3 border rounded">No tiene encuestas publicadas vigentes pendientes.</p>
-        }
-      </section>
+        </section>
+      }
     }
-  } @else {
-    <p class="selection-hint text-center text-secondary p-3">Selecciona una persona para consultar sus estadísticas.</p>
   }
 </div>

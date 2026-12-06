@@ -8,7 +8,12 @@ import { environment } from '../../../environment/environment';
 import { Pregunta, TipoPregunta } from '../../shared/models/pregunta.model';
 import { EstudianteEncuestado } from '../../shared/models/estudiante-encuestado.model';
 import { RespuestaPregunta } from '../../shared/models/respuesta-pregunta.model';
-import type { DashboardEstudiante, EstudianteDashboard } from '../../shared/models/dashboard-estudiante.model';
+import type {
+  DashboardEstudiante,
+  EstudianteDashboard,
+  FiltrosAnaliticaGrupos,
+  ReporteAnaliticaGrupos,
+} from '../../shared/models/dashboard-estudiante.model';
 
 export interface CrearEncuestaPayload {
   titulo: string;
@@ -272,6 +277,19 @@ export class EncuestasService {
   /** Consulta respuestas y pendientes de un estudiante específico. */
   obtenerDashboardEstudiante(estudianteId: number): Observable<DashboardEstudiante> {
     return this.http.get<DashboardEstudiante>(`${environment.apiUrl}/students/${estudianteId}/dashboard`);
+  }
+
+  /** Consulta analítica agrupada por grupo, salón, carrera, semestre y filtros de encuesta. */
+  obtenerAnaliticaGrupos(filtros: FiltrosAnaliticaGrupos = {}): Observable<ReporteAnaliticaGrupos> {
+    let params = new HttpParams();
+    if (filtros.groupBy) params = params.set('groupBy', filtros.groupBy);
+    if (filtros.surveyId) params = params.set('surveyId', filtros.surveyId);
+    if (filtros.academicGroup) params = params.set('academicGroup', filtros.academicGroup);
+    if (filtros.classroom) params = params.set('classroom', filtros.classroom);
+    if (filtros.career) params = params.set('career', filtros.career);
+    if (filtros.semester) params = params.set('semester', filtros.semester);
+
+    return this.http.get<ReporteAnaliticaGrupos>(`${environment.apiUrl}/analytics/groups`, { params });
   }
 
   /** Encuestas que respondió el usuario de la sesión. */

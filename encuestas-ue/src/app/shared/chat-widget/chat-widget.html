@@ -1,0 +1,81 @@
+<div class="chat-widget">
+  <section
+    id="chat-panel"
+    class="chat-panel"
+    role="dialog"
+    aria-labelledby="chat-title"
+    [hidden]="!isOpen()"
+    (keydown.escape)="closeChat()"
+  >
+    <header class="chat-panel__header">
+      <div>
+        <h2 id="chat-title">Asistente de Encuestas UE</h2>
+        <p>¿En qué podemos ayudarte?</p>
+      </div>
+      <button type="button" class="chat-panel__close" aria-label="Cerrar chat" (click)="closeChat()">
+        <span aria-hidden="true">×</span>
+      </button>
+    </header>
+
+    <ol #messagesContainer class="chat-messages" aria-live="polite">
+      @for (message of messages(); track $index) {
+        <li class="chat-message" [class.chat-message--user]="message.role === 'user'">
+          <span class="chat-message__author">{{ message.role === 'user' ? 'Tú' : 'Asistente' }}</span>
+          <p class="chat-message__text">{{ message.content }}</p>
+          @if (message.needsSupport) {
+            @if (message.supportUrl) {
+              <a class="chat-support-link" [href]="message.supportUrl" target="_blank" rel="noopener noreferrer">
+                Contactar a soporte por WhatsApp
+              </a>
+            } @else {
+              <p class="chat-support-unavailable">El enlace de soporte no está disponible por ahora.</p>
+            }
+          }
+        </li>
+      } @empty {
+        <li class="chat-empty">Escribe tu consulta y te ayudaremos con las encuestas.</li>
+      }
+
+      @if (sending()) {
+        <li class="chat-typing" aria-live="polite">Escribiendo…</li>
+      }
+    </ol>
+
+    @if (errorMessage()) {
+      <p class="chat-error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <form class="chat-composer" (submit)="sendMessage($event)">
+      <label class="visually-hidden" for="chat-message">Escribe tu mensaje</label>
+      <textarea
+        #messageInput
+        id="chat-message"
+        name="message"
+        rows="2"
+        maxlength="400"
+        [value]="draft()"
+        (input)="updateDraft($event)"
+        [disabled]="sending()"
+        placeholder="Escribe tu consulta..."
+      ></textarea>
+      <div class="chat-composer__footer">
+        <span class="chat-counter" aria-live="polite">{{ draft().length }}/{{ maxMessageLength }}</span>
+        <button type="submit" class="chat-send" [disabled]="!puedeEnviar()">
+          {{ sending() ? 'Enviando…' : 'Enviar' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <button
+    #launcher
+    type="button"
+    class="chat-launcher"
+    aria-label="Abrir asistente de ayuda"
+    aria-controls="chat-panel"
+    [attr.aria-expanded]="isOpen()"
+    (click)="isOpen() ? closeChat() : openChat()"
+  >
+    <span class="material-symbols-outlined" aria-hidden="true">{{ isOpen() ? 'close' : 'chat' }}</span>
+  </button>
+</div>

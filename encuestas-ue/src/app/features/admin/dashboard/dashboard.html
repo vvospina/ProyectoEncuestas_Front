@@ -1,4 +1,31 @@
 <section class="dashboard-page">
+  <nav class="dashboard-tabs" aria-label="Secciones del dashboard">
+    <button
+      id="tab-estadisticas"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'estadisticas'"
+      [class.dashboard-tab--active]="activeTab() === 'estadisticas'"
+      (click)="activeTab.set('estadisticas')"
+    >
+      Estadísticas
+    </button>
+    <button
+      id="tab-resumen-ia"
+      type="button"
+      [attr.aria-pressed]="activeTab() === 'resumen-ia'"
+      [class.dashboard-tab--active]="activeTab() === 'resumen-ia'"
+      (click)="activeTab.set('resumen-ia')"
+    >
+      Resumen con IA
+    </button>
+  </nav>
+
+  @if (activeTab() === 'resumen-ia') {
+    <div id="panel-resumen-ia" role="region" aria-labelledby="tab-resumen-ia">
+      <app-resumen-ia />
+    </div>
+  } @else {
+    <div id="panel-estadisticas" role="region" aria-labelledby="tab-estadisticas">
   <div class="dashboard-header d-flex flex-column flex-lg-row align-items-lg-end justify-content-between gap-4">
     <div>
       <h1 class="dashboard-title">Resultados de encuestas</h1>
@@ -138,9 +165,8 @@
   </div>
 
   @if (cargando()) {
-    <div class="text-center my-5 py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 fw-semibold text-muted">Calculando estadísticas...</p>
+    <div class="my-4">
+      <app-ue-loader message="Calculando estadísticas..." />
     </div>
   } @else if (activeQuestion(); as activa) {
     <div class="charts-grid mt-4">
@@ -247,6 +273,8 @@
     <div class="text-center my-5">
       <span class="material-symbols-outlined text-muted" style="font-size: 48px;">bar_chart</span>
       <p class="mt-2 text-muted">Todavía no hay encuestas publicadas para analizar.</p>
+    </div>
+  }
     </div>
   }
 </section>

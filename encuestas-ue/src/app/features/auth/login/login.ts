@@ -2,12 +2,14 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
+import { institutionalEmailValidator } from '../../../core/auth/institutional-email.validator';
 import { RouterLink } from '@angular/router';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, UeLoaderComponent],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })
@@ -19,7 +21,7 @@ export class LoginComponent {
   mostrarPassword = signal(false);
 
   form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.email, institutionalEmailValidator]],
     password: ['', [Validators.required, Validators.minLength(6)]],
   });
 
@@ -32,8 +34,13 @@ export class LoginComponent {
     this.auth.loginWithEmail(email, password);
   }
 
-  loginConMicrosoft(): void {
-    this.auth.loginWithMicrosoft();
+  reenviarVerificacion(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const { email, password } = this.form.getRawValue();
+    this.auth.resendVerificationEmail(email, password);
   }
 
   alternarPassword(): void {

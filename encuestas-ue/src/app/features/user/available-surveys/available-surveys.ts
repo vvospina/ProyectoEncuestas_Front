@@ -3,11 +3,12 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { EncuestaDisponible, EstadoEncuesta } from '../../../shared/models/encuesta-disponible.model';
 import { EncuestasService, mensajeError } from '../../../core/services/encuestas.service';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
 
 @Component({
   selector: 'app-available-surveys',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, UeLoaderComponent],
   templateUrl: './available-surveys.html',
   styleUrls: ['./available-surveys.scss']
 })

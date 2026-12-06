@@ -1,76 +1,9 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .profile-edit-page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-}
-
-.profile-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-}
-
-.profile-header h1 {
-  margin: 0;
-  font-size: 1.4rem;
-  color: var(--color-text);
-}
-
-.profile-card {
-  padding: 2rem;
-  background-color: var(--color-surface);
-  border-radius: var(--radius-md);
-  box-shadow: 0 0.25rem 1.25rem rgba(19, 32, 62, 0.06);
-}
-
-.photo-field {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1.75rem;
-}
-
-.profile-photo {
-  width: 6rem;
-  height: 6rem;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.profile-photo--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--color-bg);
-  color: var(--color-muted);
-  font-size: 2.5rem;
-}
-
-.photo-upload-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  color: var(--color-secondary);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:hover {
-    border-color: var(--color-secondary);
-  }
-}
-
-:host { display: block; }
-
-.profile-edit-page {
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
@@ -85,8 +18,15 @@
 
 .profile-header h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.5rem;
+  font-weight: 700;
   color: var(--color-text);
+}
+
+.profile-header__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
 }
 
 .profile-card {
@@ -100,15 +40,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.85rem;
   margin-bottom: 1.75rem;
 }
 
 .profile-photo {
-  width: 6rem;
-  height: 6rem;
+  width: 6.75rem;
+  height: 6.75rem;
   border-radius: 50%;
   object-fit: cover;
+  border: 3px solid rgba(14, 62, 186, 0.18);
+  box-shadow: 0 6px 18px rgba(19, 32, 62, 0.12);
 }
 
 .profile-photo--placeholder {
@@ -117,38 +59,80 @@
   justify-content: center;
   background-color: var(--color-bg);
   color: var(--color-muted);
-  font-size: 2.5rem;
+  font-size: 2.75rem;
+}
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
 }
 
 .photo-upload-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.4rem 0.9rem;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem;
   border-radius: 999px;
   border: 1px solid var(--color-border);
+  background: #ffffff;
   color: var(--color-secondary);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+  transition: all 0.18s ease;
 
   &:hover {
     border-color: var(--color-secondary);
+    background: #f4f7ff;
   }
 }
 
-/* ================================
-   RESPONSIVE
-================================ */
+.photo-upload-button--camera {
+  border-color: rgba(214, 0, 42, 0.35);
+  color: var(--color-primary);
+
+  &:hover {
+    border-color: var(--color-primary);
+    background: #fff5f6;
+  }
+}
+
+.camera-box {
+  width: 100%;
+  max-width: 380px;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  background: #0f172a;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+}
+
+.camera-box__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #0f172a;
+}
+
+.camera-box__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #ffffff;
+}
 
 @media (max-width: 576px) {
-
   .profile-edit-page {
     padding: 1.25rem 1rem;
   }
 
   .profile-header h1 {
-    font-size: 1.15rem;
+    font-size: 1.2rem;
   }
 
   .profile-card {

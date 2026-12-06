@@ -687,3 +687,50 @@
     font-size: 18px;
   }
 }
+
+/* ================================
+   CONSTRUCTOR DE OPCIONES A, B, C, D...
+================================ */
+
+.option-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.option-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.option-row__letter {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--color-secondary, #0e3eba);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.option-row__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.option-row__remove {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+
+.option-builder__add {
+  font-weight: 600;
+}

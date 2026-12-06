@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { institutionalEmailValidator } from '../../../core/auth/institutional-email.validator';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
 
 /**
  * Un validador "de grupo": en vez de revisar un solo campo, recibe TODO
@@ -18,7 +20,7 @@ function passwordsIgualesValidator(control: AbstractControl): ValidationErrors |
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, UeLoaderComponent],
   templateUrl: './register.html',
   styleUrl: './register.scss',
 })
@@ -32,7 +34,7 @@ export class RegisterComponent {
   form = this.fb.nonNullable.group(
     {
       name: ['', [Validators.required, Validators.minLength(2)]],
-      email: ['', [Validators.required, Validators.email]],
+      email: ['', [Validators.required, Validators.email, institutionalEmailValidator]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmarPassword: ['', [Validators.required]],
     },
