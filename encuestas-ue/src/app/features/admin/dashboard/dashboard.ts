@@ -2,6 +2,7 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EncuestasService, EstadisticasEncuesta, mensajeError } from '../../../core/services/encuestas.service';
 import { Encuesta } from '../../../shared/models/encuesta.models';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
 import { ResumenIa } from './summary-ia/summary-ia';
 
 interface Bar {
@@ -26,7 +27,7 @@ const PREGUNTAS_INICIALES = 5;
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [FormsModule, ResumenIa],
+  imports: [FormsModule, ResumenIa, UeLoaderComponent],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
 })

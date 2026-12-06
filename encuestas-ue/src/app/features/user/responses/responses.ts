@@ -1,8 +1,9 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { EncuestasService, mensajeError, MiRespuesta } from '../../../core/services/encuestas.service';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
 
 @Component({
-  imports: [],
+  imports: [UeLoaderComponent],
   selector: 'app-responses',
   styleUrl: './responses.scss',
   templateUrl: './responses.html',

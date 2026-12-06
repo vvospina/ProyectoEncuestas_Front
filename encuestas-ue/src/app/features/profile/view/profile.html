@@ -1,8 +1,7 @@
 <div class="profile-page">
   @if (!auth.authReady()) {
-    <div class="profile-loading text-center py-5">
-      <span class="spinner-border" role="status"></span>
-      <p class="text-muted mt-3">Cargando tu perfil...</p>
+    <div class="profile-loading py-4">
+      <app-ue-loader message="Cargando tu perfil" />
     </div>
   } @else if (!auth.currentUser()) {
     <div class="profile-error text-center py-5">
@@ -13,37 +12,100 @@
     </div>
   } @else {
     <header class="profile-header">
-      <h1>Mi perfil</h1>
+      <div>
+        <h1>Mi perfil</h1>
+        <p class="profile-header__sub">Información institucional y académica</p>
+      </div>
 
-      <a [routerLink]="editProfilePath" class="btn btn-outline-secondary btn-sm">
+      <a [routerLink]="editProfilePath" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-2">
         <i class="bi bi-pencil"></i> Editar perfil
       </a>
-      
     </header>
 
     <section class="profile-card">
-      @if (auth.photoBase64()) {
-        <img [src]="auth.photoBase64()!" alt="Foto de perfil" class="profile-photo" />
-      } @else {
-        <div class="profile-photo profile-photo--placeholder">
-          <i class="bi bi-person-fill"></i>
+      <div class="profile-hero">
+        @if (auth.photoBase64()) {
+          <img [src]="auth.photoBase64()!" alt="Foto de perfil" class="profile-photo" />
+        } @else {
+          <div class="profile-photo profile-photo--placeholder">
+            <i class="bi bi-person-fill"></i>
+          </div>
+        }
+
+        <h2 class="profile-name">{{ nombre() }}</h2>
+
+        <div class="profile-badges">
+          <span class="role-badge" [class.role-badge--admin]="auth.userRole() === 'ADMIN'">
+            <i class="bi" [class.bi-shield-check]="auth.userRole() === 'ADMIN'" [class.bi-mortarboard]="auth.userRole() !== 'ADMIN'"></i>
+            {{ auth.userRole() === 'ADMIN' ? 'Administrador' : 'Estudiante' }}
+          </span>
+          @if (perfil()?.career) {
+            <span class="meta-badge">{{ perfil()?.career }}</span>
+          }
+          @if (perfil()?.semester) {
+            <span class="meta-badge meta-badge--semester">Semestre {{ perfil()?.semester }}</span>
+          }
+          @if (perfil()?.academicGroup) {
+            <span class="meta-badge">{{ perfil()?.academicGroup }}</span>
+          }
+          @if (perfil()?.classroom) {
+            <span class="meta-badge">{{ perfil()?.classroom }}</span>
+          }
         </div>
-      }
+      </div>
+
+      <div class="profile-bio">
+        <span class="profile-bio__label">
+          <i class="bi bi-card-text"></i> Descripción
+        </span>
+        @if (perfil()?.bio) {
+          <p class="profile-bio__text">{{ perfil()?.bio }}</p>
+        } @else {
+          <p class="profile-bio__empty">
+            Aún no has agregado una descripción.
+            <a [routerLink]="editProfilePath">Complétala en Editar perfil</a>.
+          </p>
+        }
+      </div>
 
       <dl class="profile-fields">
         <div class="profile-fields__row">
-          <dt>Nombre</dt>
-          <dd>{{ nombre() }}</dd>
-        </div>
-        <div class="profile-fields__row">
-          <dt>Correo</dt>
+          <dt><i class="bi bi-envelope"></i> Correo institucional</dt>
           <dd>{{ auth.currentUser()?.email }}</dd>
         </div>
         <div class="profile-fields__row">
-          <dt>Rol</dt>
+          <dt><i class="bi bi-mortarboard"></i> Carrera / Programa</dt>
+          <dd>{{ perfil()?.career || 'Sin especificar' }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-layers"></i> Semestre</dt>
+          <dd>{{ perfil()?.semester ? ('Semestre ' + perfil()?.semester) : 'No aplica / Sin especificar' }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-people"></i> Grupo / Cohorte</dt>
+          <dd>{{ perfil()?.academicGroup || 'Sin asignar' }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-door-open"></i> Salón / Aula</dt>
+          <dd>{{ perfil()?.classroom || 'Sin asignar' }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-person-badge"></i> Código estudiantil</dt>
+          <dd>{{ perfil()?.studentCode || 'Sin registrar' }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-telephone"></i> Teléfono</dt>
+          <dd>{{ perfil()?.phone || 'Sin registrar' }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-calendar-check"></i> Miembro desde</dt>
+          <dd>{{ miembroDesde() }}</dd>
+        </div>
+        <div class="profile-fields__row">
+          <dt><i class="bi bi-patch-check"></i> Estado de cuenta</dt>
           <dd>
-            <span class="role-badge" [class.role-badge--admin]="auth.userRole() === 'ADMIN'">
-                {{ auth.userRole() === 'ADMIN' ? 'Administrador' : 'Usuario' }}
+            <span class="verified-pill">
+              <i class="bi bi-check-circle-fill"></i> Activa · Correo verificado
             </span>
           </dd>
         </div>

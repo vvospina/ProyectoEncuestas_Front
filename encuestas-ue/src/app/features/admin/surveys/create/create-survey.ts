@@ -12,11 +12,26 @@ import { EncuestasService, CrearEncuestaPayload, mensajeError } from '../../../.
 import { Encuesta } from '../../../../shared/models/encuesta.models';
 import { EstadoEncuestaAdmin, ESTADOS_ENCUESTA_ADMIN } from '../../../../shared/models/estado-encuesta-admin.model';
 import { Pregunta, TipoPregunta, TIPOS_PREGUNTA } from '../../../../shared/models/pregunta.model';
+import { UeLoaderComponent } from '../../../../shared/ui/ue-loader/ue-loader';
+import { UeDatePickerComponent } from '../../../../shared/ui/ue-date-picker/ue-date-picker';
+import {
+  fechaNoAnteriorAHoyValidator,
+  formatearTextoLinea,
+  formatearTextoMultilinea,
+  MAX_LONGITUD_OPCION,
+  MAX_OPCIONES_PREGUNTA,
+  MIN_OPCIONES_PREGUNTA,
+  obtenerFechaHoyLocal,
+  obtenerLetraOpcion,
+  opcionesSeleccionMultipleValidator,
+  parsearOpcionesLimpias,
+  textoLimpioValidator,
+} from './survey-form.validators';
 
 /** Sirve para crear una encuesta y, si la ruta trae un ID, para editar un borrador. */
 @Component({
   selector: 'app-create-survey',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, UeLoaderComponent, UeDatePickerComponent],
   templateUrl: './create-survey.html',
   styleUrl: './create-survey.scss',
 })
@@ -28,6 +43,7 @@ export class CreateSurvey implements OnInit {
   private readonly encuestaId = this.route.snapshot.paramMap.get('id');
   private encuestaOriginal: Encuesta | null = null;
   protected readonly modoEdicion = this.encuestaId !== null;
+  protected readonly fechaMinimaHoy = obtenerFechaHoyLocal();
 
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
@@ -35,21 +51,27 @@ export class CreateSurvey implements OnInit {
 
   protected readonly estados = ESTADOS_ENCUESTA_ADMIN;
   protected readonly tiposPregunta = TIPOS_PREGUNTA;
+  protected readonly minOpciones = MIN_OPCIONES_PREGUNTA;
+  protected readonly maxOpciones = MAX_OPCIONES_PREGUNTA;
+  protected readonly maxLongitudOpcion = MAX_LONGITUD_OPCION;
 
   protected readonly surveyForm = new FormGroup({
     title: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(5), Validators.maxLength(150)],
+      validators: [textoLimpioValidator(5, 150)],
     }),
     description: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(500)],
+      validators: [textoLimpioValidator(5, 500)],
     }),
     status: new FormControl<EstadoEncuestaAdmin>('BORRADOR', {
       nonNullable: true,
       validators: [Validators.required],
     }),
-    closeDate: new FormControl('', { nonNullable: true }),
+    closeDate: new FormControl('', {
+      nonNullable: true,
+      validators: [fechaNoAnteriorAHoyValidator()],
+    }),
     questions: new FormArray([this.createQuestion()]),
   });
 
@@ -92,43 +114,126 @@ export class CreateSurvey implements OnInit {
     return this.surveyForm.controls.questions;
   }
 
-  getTipoLabel(tipo: string | undefined): string {
-    return this.tiposPregunta.find((t) => t.value === tipo)?.label ?? '';
+  getOpciones(entrada: string | readonly string[] | undefined): string[] {
+    return parsearOpcionesLimpias(entrada);
   }
 
-  getOpciones(texto: string | undefined): string[] {
-    return (texto ?? '')
-      .split('\n')
-      .map((o) => o.trim())
-      .filter(Boolean);
+  getOptionsArray(questionIndex: number): FormArray<FormControl<string>> {
+    return this.questions.at(questionIndex).get('options') as FormArray<FormControl<string>>;
   }
 
-  getQuestionText(index: number): string {
-    const questionGroup = this.questions.at(index) as FormGroup;
-    return questionGroup?.get('text')?.value ?? '';
+  letraOpcion(optionIndex: number): string {
+    return obtenerLetraOpcion(optionIndex);
+  }
+
+  addOption(questionIndex: number): void {
+    const arr = this.getOptionsArray(questionIndex);
+    if (arr.length >= this.maxOpciones) return;
+    arr.push(new FormControl('', { nonNullable: true }));
+    this.saved.set(false);
+  }
+
+  removeOption(questionIndex: number, optionIndex: number): void {
+    const arr = this.getOptionsArray(questionIndex);
+    if (arr.length <= this.minOpciones) return;
+    arr.removeAt(optionIndex);
+    arr.markAsTouched();
+    this.saved.set(false);
+  }
+
+  formatearOpcion(questionIndex: number, optionIndex: number): void {
+    const ctrl = this.getOptionsArray(questionIndex)?.at(optionIndex);
+    if (ctrl) {
+      ctrl.setValue(formatearTextoLinea(ctrl.value));
+    }
+  }
+
+  onOptionEnter(event: Event, questionIndex: number, optionIndex: number): void {
+    event.preventDefault();
+    this.formatearOpcion(questionIndex, optionIndex);
+    const arr = this.getOptionsArray(questionIndex);
+    if (optionIndex === arr.length - 1 && arr.length < this.maxOpciones) {
+      this.addOption(questionIndex);
+    }
+  }
+
+  isOptionDuplicated(questionIndex: number, optionIndex: number): boolean {
+    const arr = this.getOptionsArray(questionIndex);
+    const actual = formatearTextoLinea(arr.at(optionIndex)?.value).toLowerCase();
+    if (!actual) return false;
+    let count = 0;
+    for (const ctrl of arr.controls) {
+      if (formatearTextoLinea(ctrl.value).toLowerCase() === actual) {
+        count++;
+      }
+    }
+    return count > 1;
+  }
+
+  formatearTitulo(): void {
+    const ctrl = this.surveyForm.controls.title;
+    ctrl.setValue(formatearTextoLinea(ctrl.value));
+  }
+
+  formatearDescripcion(): void {
+    const ctrl = this.surveyForm.controls.description;
+    ctrl.setValue(formatearTextoMultilinea(ctrl.value));
+  }
+
+  formatearPregunta(index: number): void {
+    const ctrl = this.questions.at(index)?.get('text');
+    if (ctrl && typeof ctrl.value === 'string') {
+      ctrl.setValue(formatearTextoLinea(ctrl.value));
+    }
+  }
+
+  formatearOpciones(index: number): void {
+    const arr = this.getOptionsArray(index);
+    arr.controls.forEach((ctrl) => ctrl.setValue(formatearTextoLinea(ctrl.value)));
   }
 
   isQuestionInvalid(index: number): boolean {
-    const questionGroup = this.questions.at(index) as FormGroup;
-    const control = questionGroup?.get('text');
+    const control = this.questions.at(index)?.get('text');
     return !!(control && control.invalid && (control.dirty || control.touched));
   }
 
-  createQuestion(pregunta?: Pregunta): FormGroup {
-    const opciones = (pregunta?.opciones ?? []).filter((opcion) => opcion.estado === 'ACTIVA');
+  isOptionsInvalid(index: number): boolean {
+    const group = this.questions.at(index);
+    const control = group?.get('options');
+    return !!(group && group.invalid && !this.isQuestionInvalid(index) && (control?.dirty || control?.touched || group.touched));
+  }
 
-    return new FormGroup({
-      id: new FormControl<string | null>(pregunta?.id ?? null),
-      text: new FormControl(pregunta?.texto ?? '', {
-        nonNullable: true,
-        validators: [Validators.required, Validators.minLength(5), Validators.maxLength(500)],
-      }),
-      type: new FormControl<TipoPregunta>(pregunta?.tipo ?? 'ESCALA', { nonNullable: true, validators: [Validators.required] }),
-      required: new FormControl(pregunta?.requerida ?? true, { nonNullable: true }),
-      status: new FormControl<'ACTIVA' | 'INACTIVA'>(pregunta?.estado ?? 'ACTIVA', { nonNullable: true }),
-      // Solo se usa si type === 'SELECCION_MULTIPLE'; una opción por línea en el textarea.
-      options: new FormControl(pregunta?.tipo === 'SELECCION_MULTIPLE' ? opciones.map((o) => o.texto).join('\n') : '', { nonNullable: true }),
-    });
+  createQuestion(pregunta?: Pregunta): FormGroup {
+    const opcionesActivas = (pregunta?.opciones ?? [])
+      .filter((opcion) => opcion.estado === 'ACTIVA')
+      .map((o) => o.texto);
+
+    const valoresIniciales =
+      pregunta?.tipo === 'SELECCION_MULTIPLE' && opcionesActivas.length >= this.minOpciones
+        ? opcionesActivas
+        : ['', ''];
+
+    const optionsArray = new FormArray<FormControl<string>>(
+      valoresIniciales.map((texto) => new FormControl(texto, { nonNullable: true })),
+    );
+
+    return new FormGroup(
+      {
+        id: new FormControl<string | null>(pregunta?.id ?? null),
+        text: new FormControl(pregunta?.texto ?? '', {
+          nonNullable: true,
+          validators: [textoLimpioValidator(5, 500)],
+        }),
+        type: new FormControl<TipoPregunta>(pregunta?.tipo ?? 'ESCALA', {
+          nonNullable: true,
+          validators: [Validators.required],
+        }),
+        required: new FormControl(pregunta?.requerida ?? true, { nonNullable: true }),
+        status: new FormControl<'ACTIVA' | 'INACTIVA'>(pregunta?.estado ?? 'ACTIVA', { nonNullable: true }),
+        options: optionsArray,
+      },
+      { validators: opcionesSeleccionMultipleValidator },
+    );
   }
 
   addQuestion(): void {
@@ -147,17 +252,17 @@ export class CreateSurvey implements OnInit {
   }
 
   save(): void {
+    this.formatearTitulo();
+    this.formatearDescripcion();
+    this.questions.controls.forEach((_, idx) => {
+      this.formatearPregunta(idx);
+      this.formatearOpciones(idx);
+    });
+
     if (this.surveyForm.invalid) {
       this.surveyForm.markAllAsTouched();
       this.saved.set(false);
-      return;
-    }
-
-    const faltanOpciones = this.questions.controls.some(
-      (question) => question.get('type')?.value === 'SELECCION_MULTIPLE' && this.getOpciones(question.get('options')?.value).length === 0,
-    );
-    if (faltanOpciones) {
-      this.errorMessage.set('Las preguntas de selección múltiple necesitan al menos una opción.');
+      this.errorMessage.set('Revisa los campos marcados en rojo antes de guardar la encuesta.');
       return;
     }
 
@@ -165,35 +270,46 @@ export class CreateSurvey implements OnInit {
     this.saved.set(false);
     this.errorMessage.set(null);
 
-    const closeDate = this.surveyForm.controls.closeDate.value;
+    const closeDate = this.surveyForm.controls.closeDate.value.trim();
     const payload: CrearEncuestaPayload = {
-      titulo: this.surveyForm.controls.title.value.trim(),
-      descripcion: this.surveyForm.controls.description.value.trim(),
+      titulo: formatearTextoLinea(this.surveyForm.controls.title.value),
+      descripcion: formatearTextoMultilinea(this.surveyForm.controls.description.value),
       estado: this.surveyForm.controls.status.value,
-      // La encuesta se puede responder hasta el final del día elegido
       fechaCierre: closeDate ? new Date(`${closeDate}T23:59:59`).toISOString() : null,
       preguntas: this.questions.controls.map((question, index) => ({
         id: question.get('id')?.value ?? undefined,
-        texto: question.get('text')?.value.trim(),
+        texto: formatearTextoLinea(question.get('text')?.value),
         tipo: question.get('type')?.value,
         requerida: question.get('required')?.value,
         displayOrder: index + 1,
         estado: question.get('status')?.value,
-        opciones: question.get('type')?.value === 'SELECCION_MULTIPLE' ? this.getOpciones(question.get('options')?.value) : undefined,
+        opciones:
+          question.get('type')?.value === 'SELECCION_MULTIPLE'
+            ? this.getOpciones(question.get('options')?.value)
+            : undefined,
       })),
     };
 
     const original = this.encuestaOriginal;
-    const guardado = original ? this.encuestasService.guardarEdicion(original, payload) : this.encuestasService.crearEncuesta(payload);
+    const guardado = original
+      ? this.encuestasService.guardarEdicion(original, payload)
+      : this.encuestasService.crearEncuesta(payload);
 
     guardado.subscribe({
       next: () => {
         this.saving.set(false);
-        if (original) {
-          this.router.navigate(['/admin/surveys', original.id]);
-        } else {
-          this.saved.set(true);
-        }
+        this.saved.set(true);
+        void Swal.fire({
+          icon: 'success',
+          title: original ? 'Cambios guardados' : 'Encuesta guardada',
+          text: 'Recargando y volviendo a la página principal...',
+          timer: 1100,
+          timerProgressBar: true,
+          showConfirmButton: false,
+          allowOutsideClick: false,
+        }).finally(() => {
+          window.location.assign('/admin/dashboard');
+        });
       },
       error: (err) => {
         console.error('Error al guardar la encuesta', err);

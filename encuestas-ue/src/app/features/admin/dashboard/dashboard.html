@@ -165,9 +165,8 @@
   </div>
 
   @if (cargando()) {
-    <div class="text-center my-5 py-5">
-      <div class="spinner-border text-primary" role="status"></div>
-      <p class="mt-2 fw-semibold text-muted">Calculando estadísticas...</p>
+    <div class="my-4">
+      <app-ue-loader message="Calculando estadísticas..." />
     </div>
   } @else if (activeQuestion(); as activa) {
     <div class="charts-grid mt-4">

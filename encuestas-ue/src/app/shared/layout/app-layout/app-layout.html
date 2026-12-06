@@ -45,8 +45,8 @@
       <a routerLink="/admin/student-dashboard" routerLinkActive="nav-item--active"
         [routerLinkActiveOptions]="{ exact: true }" class="nav-item" (click)="closeSidebar()">
 
-        <span class="nav-item__icon material-symbols-outlined">person_search</span>
-        <span>Por estudiante</span>
+        <span class="nav-item__icon material-symbols-outlined">groups</span>
+        <span>Por grupo / filtro</span>
 
       </a>
 
@@ -93,10 +93,10 @@
         <span>Mi perfil</span>
       </a>
 
-      <button type="button" class="logout-button" (click)="logout()">
+      <button type="button" class="logout-button" [disabled]="closingSession()" (click)="logout()">
 
         <span class="nav-item__icon">↪</span>
-        <span>Cerrar sesión</span>
+        <span>{{ closingSession() ? 'Cerrando sesión...' : 'Cerrar sesión' }}</span>
 
       </button>
 

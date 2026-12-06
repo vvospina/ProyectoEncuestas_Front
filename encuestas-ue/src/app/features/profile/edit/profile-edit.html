@@ -1,41 +1,207 @@
+@if (auth.loading()) {
+  <app-ue-loader [fullscreen]="true" message="Guardando cambios del perfil" />
+}
+
 <div class="profile-edit-page">
   <header class="profile-header">
-    <h1>Editar perfil</h1>
-      <a [routerLink]="profilePath" class="btn btn-outline-secondary btn-sm">Cancelar</a>
+    <div>
+      <h1>Editar perfil</h1>
+      <p class="profile-header__sub">Actualiza tu foto, descripción y datos académicos</p>
+    </div>
+    <a [routerLink]="profilePath" class="btn btn-outline-secondary btn-sm">Volver</a>
   </header>
 
   <section class="profile-card">
     <form (ngSubmit)="submit()" [formGroup]="form" novalidate>
+      <!-- Foto de perfil: Galería o Cámara en vivo -->
       <div class="photo-field">
         @if (previewFoto()) {
-        <img [src]="previewFoto()" alt="Vista previa de la foto" class="profile-photo" />
+          <img [src]="previewFoto()" alt="Vista previa de la foto" class="profile-photo" />
         } @else if (auth.photoBase64()) {
-        <img [src]="auth.photoBase64()!" alt="Foto actual" class="profile-photo" />
+          <img [src]="auth.photoBase64()!" alt="Foto actual" class="profile-photo" />
         } @else {
-        <div class="profile-photo profile-photo--placeholder">
+          <div class="profile-photo profile-photo--placeholder">
             <i class="bi bi-person-fill"></i>
-        </div>
+          </div>
         }
 
-        <label class="photo-upload-button">
-          <i class="bi bi-camera"></i> Cambiar foto
-          <input type="file" accept="image/*" (change)="onFotoSeleccionada($event)" hidden />
-        </label>
+        <div class="photo-actions">
+          <label class="photo-upload-button">
+            <i class="bi bi-image"></i> Subir imagen
+            <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onFotoSeleccionada($event)" hidden />
+          </label>
+
+          <button type="button" class="photo-upload-button photo-upload-button--camera" (click)="abrirCamara()">
+            <i class="bi bi-camera-fill"></i> Tomar foto
+          </button>
+        </div>
+
+        @if (fotoError()) {
+          <p class="invalid-feedback d-block text-center mt-1 mb-0">{{ fotoError() }}</p>
+        }
+        @if (camaraError()) {
+          <p class="invalid-feedback d-block text-center mt-1 mb-0">{{ camaraError() }}</p>
+        }
+
+        @if (camaraAbierta()) {
+          <div class="camera-box">
+            <video #cameraVideo class="camera-box__video" autoplay playsinline muted></video>
+            <canvas #cameraCanvas hidden></canvas>
+            <div class="camera-box__controls">
+              <button type="button" class="btn btn-primary btn-sm" (click)="capturarFoto()">
+                <i class="bi bi-camera-fill me-1"></i> Capturar
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" (click)="alternarCamara()">
+                <i class="bi bi-arrow-repeat me-1"></i> Cambiar cámara
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm" (click)="cerrarCamara()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        }
       </div>
 
+      <!-- Nombre -->
       <div class="mb-3">
-        <label for="nombre" class="form-label text-uppercase small fw-bold text-muted">Nombre</label>
+        <label for="nombre" class="form-label text-uppercase small fw-bold text-muted">Nombre completo</label>
         <input
           id="nombre"
           type="text"
+          maxlength="150"
           class="form-control"
           formControlName="nombre"
           placeholder="Nombre y apellido"
+          (blur)="formatearNombre()"
           [class.is-invalid]="form.controls.nombre.invalid && form.controls.nombre.touched"
         />
         @if (form.controls.nombre.invalid && form.controls.nombre.touched) {
-          <p class="invalid-feedback d-block">Escribe tu nombre.</p>
+          <p class="invalid-feedback d-block">
+            @if (form.controls.nombre.hasError('required')) {
+              Escribe tu nombre.
+            } @else if (form.controls.nombre.hasError('minlength')) {
+              El nombre debe tener al menos 3 caracteres.
+            } @else {
+              El nombre no puede superar los 150 caracteres.
+            }
+          </p>
         }
+      </div>
+
+      <!-- Descripción -->
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <label for="bio" class="form-label text-uppercase small fw-bold text-muted mb-1">Descripción / Acerca de mí</label>
+          <span class="small text-muted">{{ form.controls.bio.value.length }}/300</span>
+        </div>
+        <textarea
+          id="bio"
+          rows="3"
+          maxlength="300"
+          class="form-control"
+          formControlName="bio"
+          placeholder="Cuéntanos sobre tu rol, intereses académicos, semillero o proyectos..."
+          (blur)="formatearDescripcion()"
+          [class.is-invalid]="form.controls.bio.invalid && form.controls.bio.touched"
+        ></textarea>
+      </div>
+
+      <!-- Carrera y Semestre -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-sm-8">
+          <label for="career" class="form-label text-uppercase small fw-bold text-muted">Carrera / Programa</label>
+          <input
+            id="career"
+            type="text"
+            list="programas-ue-list"
+            maxlength="120"
+            class="form-control"
+            formControlName="career"
+            placeholder="Ej. Ingeniería de Software"
+            (blur)="formatearCampoLinea('career')"
+          />
+          <datalist id="programas-ue-list">
+            @for (prog of programasSugeridos; track prog) {
+              <option [value]="prog"></option>
+            }
+          </datalist>
+        </div>
+
+        <div class="col-12 col-sm-4">
+          <label for="semester" class="form-label text-uppercase small fw-bold text-muted">Semestre</label>
+          <select id="semester" class="form-select" formControlName="semester">
+            <option value="">No aplica</option>
+            @for (sem of semestres; track sem) {
+              <option [value]="sem">Semestre {{ sem }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Grupo y Salón -->
+      <div class="row g-3 mb-3">
+        <div class="col-12 col-sm-6">
+          <label for="academicGroup" class="form-label text-uppercase small fw-bold text-muted">Grupo / Cohorte</label>
+          <input
+            id="academicGroup"
+            type="text"
+            maxlength="60"
+            class="form-control"
+            formControlName="academicGroup"
+            placeholder="Ej. Grupo A, G1, Cohorte 2026-1"
+            (blur)="formatearCampoLinea('academicGroup')"
+          />
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <label for="classroom" class="form-label text-uppercase small fw-bold text-muted">Salón / Aula</label>
+          <input
+            id="classroom"
+            type="text"
+            maxlength="60"
+            class="form-control"
+            formControlName="classroom"
+            placeholder="Ej. Salón 302, Lab Sistemas"
+            (blur)="formatearCampoLinea('classroom')"
+          />
+        </div>
+      </div>
+
+      <!-- Código estudiantil y Teléfono -->
+      <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6">
+          <label for="studentCode" class="form-label text-uppercase small fw-bold text-muted">Código estudiantil</label>
+          <input
+            id="studentCode"
+            type="text"
+            maxlength="30"
+            class="form-control"
+            formControlName="studentCode"
+            placeholder="Ej. UE-2026-0142"
+            (blur)="formatearCampoLinea('studentCode')"
+            [class.is-invalid]="form.controls.studentCode.invalid && form.controls.studentCode.touched"
+          />
+          @if (form.controls.studentCode.invalid && form.controls.studentCode.touched) {
+            <p class="invalid-feedback d-block">Solo letras, números y guiones (máx. 30).</p>
+          }
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <label for="phone" class="form-label text-uppercase small fw-bold text-muted">Teléfono de contacto</label>
+          <input
+            id="phone"
+            type="tel"
+            maxlength="20"
+            class="form-control"
+            formControlName="phone"
+            placeholder="Ej. +57 300 123 4567"
+            (blur)="formatearCampoLinea('phone')"
+            [class.is-invalid]="form.controls.phone.invalid && form.controls.phone.touched"
+          />
+          @if (form.controls.phone.invalid && form.controls.phone.touched) {
+            <p class="invalid-feedback d-block">Ingresa un número de teléfono válido.</p>
+          }
+        </div>
       </div>
 
       @if (auth.errorMessage()) {
@@ -47,9 +213,6 @@
       }
 
       <button type="submit" class="btn btn-primary w-100 text-uppercase fw-bold" [disabled]="auth.loading()">
-        @if (auth.loading()) {
-          <span class="spinner-border spinner-border-sm me-2" role="status"></span>
-        }
         Guardar cambios
       </button>
     </form>

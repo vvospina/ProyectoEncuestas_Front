@@ -2,10 +2,11 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { RespuestaPregunta } from '../../../../../../shared/models/respuesta-pregunta.model'
 import { EncuestasService } from '../../../../../../core/services/encuestas.service';
+import { UeLoaderComponent } from '../../../../../../shared/ui/ue-loader/ue-loader';
 
 @Component({
   selector: 'app-student-answers',
-  imports: [RouterLink],
+  imports: [RouterLink, UeLoaderComponent],
   templateUrl: './student-answers.html',
   styleUrl: './student-answers.scss',
 })
@@ -22,6 +23,7 @@ export class StudentAnswers implements OnInit {
   protected readonly estudianteNombre = signal('');
   protected readonly estudianteCorreo = signal('');
   protected readonly respuestas = signal<RespuestaPregunta[]>([]);
+  protected readonly cargando = signal(true);
 
   ngOnInit(): void {
     this.encuestasService.obtenerRespuestasEstudiante(this.encuestaId, this.estudianteId).subscribe({
@@ -29,8 +31,12 @@ export class StudentAnswers implements OnInit {
         this.estudianteNombre.set(datos.nombre);
         this.estudianteCorreo.set(datos.correo);
         this.respuestas.set(datos.respuestas);
+        this.cargando.set(false);
       },
-      error: (err) => console.error('Error al cargar las respuestas', err),
+      error: (err) => {
+        console.error('Error al cargar las respuestas', err);
+        this.cargando.set(false);
+      },
     });
   }
 

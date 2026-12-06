@@ -1,107 +1,9 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .profile-page {
-  max-width: 640px;
-  margin: 0 auto;
-  padding: 2rem 1.5rem;
-}
-
-.profile-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.5rem;
-}
-
-.profile-header h1 {
-  margin: 0;
-  font-size: 1.4rem;
-  color: var(--color-text);
-}
-
-.profile-card {
-  padding: 2rem;
-  background-color: var(--color-surface);
-  border-radius: var(--radius-md);
-  box-shadow: 0 0.25rem 1.25rem rgba(19, 32, 62, 0.06);
-
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-}
-
-.profile-photo {
-  width: 6rem;
-  height: 6rem;
-  margin-bottom: 1.5rem;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.profile-photo--placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--color-bg);
-  color: var(--color-muted);
-  font-size: 2.5rem;
-}
-
-.profile-fields {
-  width: 100%;
-  text-align: left;
-}
-
-.profile-fields__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--color-border);
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-
-.profile-fields__row dt {
-  color: var(--color-muted);
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.profile-fields__row dd {
-  margin: 0;
-  color: var(--color-text);
-  font-weight: 600;
-}
-
-.role-badge {
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background-color: var(--color-bg);
-  color: var(--color-secondary);
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.role-badge--admin {
-  background-color: #fdecea;
-  color: var(--color-primary);
-}
-
-.profile-error__icon {
-  font-size: 2.5rem;
-  color: var(--color-muted);
-}
-
-:host { display: block; }
-
-.profile-page {
-  max-width: 640px;
+  max-width: 720px;
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
@@ -116,8 +18,15 @@
 
 .profile-header h1 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.5rem;
+  font-weight: 700;
   color: var(--color-text);
+}
+
+.profile-header__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.85rem;
+  color: var(--color-muted);
 }
 
 .profile-card {
@@ -125,19 +34,26 @@
   background-color: var(--color-surface);
   border-radius: var(--radius-md);
   box-shadow: 0 0.25rem 1.25rem rgba(19, 32, 62, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
 
+.profile-hero {
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  gap: 0.75rem;
 }
 
 .profile-photo {
-  width: 6rem;
-  height: 6rem;
-  margin-bottom: 1.5rem;
+  width: 6.75rem;
+  height: 6.75rem;
   border-radius: 50%;
   object-fit: cover;
+  border: 3px solid rgba(14, 62, 186, 0.18);
+  box-shadow: 0 6px 18px rgba(19, 32, 62, 0.12);
 }
 
 .profile-photo--placeholder {
@@ -146,11 +62,98 @@
   justify-content: center;
   background-color: var(--color-bg);
   color: var(--color-muted);
-  font-size: 2.5rem;
+  font-size: 2.75rem;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-neutral);
+}
+
+.profile-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.role-badge,
+.meta-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.role-badge {
+  background-color: var(--color-bg);
+  color: var(--color-secondary);
+  text-transform: uppercase;
+}
+
+.role-badge--admin {
+  background-color: #fdecea;
+  color: var(--color-primary);
+}
+
+.meta-badge {
+  background-color: #f1f5f9;
+  color: #334155;
+}
+
+.meta-badge--semester {
+  background-color: rgba(14, 62, 186, 0.08);
+  color: var(--color-secondary);
+}
+
+.profile-bio {
+  background: #f8faff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 1rem 1.15rem;
+  text-align: left;
+}
+
+.profile-bio__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-secondary);
+  margin-bottom: 0.35rem;
+}
+
+.profile-bio__text {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.profile-bio__empty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+
+  a {
+    color: var(--color-secondary);
+    font-weight: 600;
+    text-decoration: underline;
+  }
 }
 
 .profile-fields {
   width: 100%;
+  margin: 0;
   text-align: left;
 }
 
@@ -159,7 +162,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 0;
+  padding: 0.8rem 0;
   border-bottom: 1px solid var(--color-border);
 
   &:last-child {
@@ -168,6 +171,9 @@
 }
 
 .profile-fields__row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   flex-shrink: 0;
   color: var(--color-muted);
   font-size: 0.85rem;
@@ -183,19 +189,13 @@
   text-align: right;
 }
 
-.role-badge {
-  padding: 0.25rem 0.65rem;
-  border-radius: 999px;
-  background-color: var(--color-bg);
-  color: var(--color-secondary);
-  font-size: 0.75rem;
+.verified-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #15803d;
+  font-size: 0.82rem;
   font-weight: 700;
-  text-transform: uppercase;
-}
-
-.role-badge--admin {
-  background-color: #fdecea;
-  color: var(--color-primary);
 }
 
 .profile-error__icon {
@@ -203,18 +203,13 @@
   color: var(--color-muted);
 }
 
-/* ================================
-   RESPONSIVE
-================================ */
-
 @media (max-width: 576px) {
-
   .profile-page {
     padding: 1.25rem 1rem;
   }
 
   .profile-header h1 {
-    font-size: 1.15rem;
+    font-size: 1.2rem;
   }
 
   .profile-card {

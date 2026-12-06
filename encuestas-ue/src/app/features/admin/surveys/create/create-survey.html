@@ -1,32 +1,117 @@
+@if (saving()) {
+  <app-ue-loader [fullscreen]="true" message="Guardando encuesta" />
+}
+
 <div class="container py-4">
   <h2>{{ modoEdicion ? 'Editar Encuesta' : 'Crear Encuesta' }}</h2>
 
-  <form [formGroup]="surveyForm" (ngSubmit)="save()">
+  <form [formGroup]="surveyForm" (ngSubmit)="save()" novalidate>
     <div class="mb-3">
-      <label for="title" class="form-label fw-bold">Título</label>
-      <input id="title" type="text" class="form-control" formControlName="title" maxlength="150" placeholder="Ej: Evaluación de clima laboral">
+      <div class="d-flex justify-content-between align-items-center">
+        <label for="title" class="form-label fw-bold mb-1">Título</label>
+        <small class="text-muted">{{ surveyForm.controls.title.value.length }}/150</small>
+      </div>
+      <input
+        id="title"
+        type="text"
+        class="form-control"
+        formControlName="title"
+        maxlength="150"
+        placeholder="Ej: Evaluación de clima laboral"
+        (blur)="formatearTitulo()"
+        [class.is-invalid]="surveyForm.controls.title.invalid && surveyForm.controls.title.touched"
+      >
+      @if (surveyForm.controls.title.invalid && surveyForm.controls.title.touched) {
+        <div class="invalid-feedback d-block">
+          @if (surveyForm.controls.title.hasError('required')) {
+            El título es obligatorio y no puede contener solo espacios.
+          } @else if (surveyForm.controls.title.hasError('minlength')) {
+            El título debe tener al menos 5 caracteres.
+          } @else {
+            El título no puede superar los 150 caracteres.
+          }
+        </div>
+      }
     </div>
 
     <div class="mb-3">
-      <label for="description" class="form-label fw-bold">Descripción</label>
-      <textarea id="description" class="form-control" formControlName="description" rows="2" maxlength="500" placeholder="Instrucciones breves de la encuesta..."></textarea>
+      <div class="d-flex justify-content-between align-items-center">
+        <label for="description" class="form-label fw-bold mb-1">Descripción</label>
+        <small class="text-muted">{{ surveyForm.controls.description.value.length }}/500</small>
+      </div>
+      <textarea
+        id="description"
+        class="form-control"
+        formControlName="description"
+        rows="2"
+        maxlength="500"
+        placeholder="Instrucciones breves de la encuesta..."
+        (blur)="formatearDescripcion()"
+        [class.is-invalid]="surveyForm.controls.description.invalid && surveyForm.controls.description.touched"
+      ></textarea>
+      @if (surveyForm.controls.description.invalid && surveyForm.controls.description.touched) {
+        <div class="invalid-feedback d-block">
+          @if (surveyForm.controls.description.hasError('required')) {
+            La descripción es obligatoria y no puede contener solo espacios.
+          } @else if (surveyForm.controls.description.hasError('minlength')) {
+            La descripción debe tener al menos 5 caracteres.
+          } @else {
+            La descripción no puede superar los 500 caracteres.
+          }
+        </div>
+      }
     </div>
 
     <div class="mb-4">
       <label for="close-date" class="form-label fw-bold">Fecha de cierre</label>
-      <input id="close-date" type="date" class="form-control" formControlName="closeDate">
-      <div class="form-text">Opcional. La encuesta se puede responder hasta ese día.</div>
+      <app-ue-date-picker
+        inputId="close-date"
+        formControlName="closeDate"
+        [minDate]="fechaMinimaHoy"
+        placeholder="Selecciona una fecha en el calendario"
+        [invalid]="surveyForm.controls.closeDate.invalid && surveyForm.controls.closeDate.touched"
+      />
+      @if (surveyForm.controls.closeDate.invalid && surveyForm.controls.closeDate.touched) {
+        <div class="invalid-feedback d-block">
+          @if (surveyForm.controls.closeDate.hasError('fechaPasada')) {
+            La fecha de cierre no puede ser anterior a hoy ({{ fechaMinimaHoy }}).
+          } @else {
+            Ingresa una fecha de cierre válida.
+          }
+        </div>
+      } @else {
+        <div class="form-text">Opcional. Solo se permiten fechas desde hoy ({{ fechaMinimaHoy }}) en adelante.</div>
+      }
     </div>
 
     <!-- Contenedor del FormArray de Preguntas -->
     <div formArrayName="questions">
       @for (question of questions.controls; track question) {
         <div [formGroupName]="$index" class="card shadow-sm p-3 mb-3 border-secondary question-card">
-          <label class="form-label fw-bold text-primary">Pregunta {{ $index + 1 }}</label>
-          <input type="text" class="form-control mb-3" formControlName="text" maxlength="500" placeholder="Escribe aquí tu pregunta...">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label fw-bold text-primary mb-0">Pregunta {{ $index + 1 }}</label>
+            <small class="text-muted">{{ (question.get('text')?.value ?? '').length }}/500</small>
+          </div>
+          <input
+            type="text"
+            class="form-control mb-1"
+            formControlName="text"
+            maxlength="500"
+            placeholder="Escribe aquí tu pregunta..."
+            (blur)="formatearPregunta($index)"
+            [class.is-invalid]="isQuestionInvalid($index)"
+          >
+          @if (isQuestionInvalid($index)) {
+            <div class="invalid-feedback d-block mb-2">
+              @if (question.get('text')?.hasError('required')) {
+                El enunciado de la pregunta es obligatorio.
+              } @else {
+                La pregunta debe tener entre 5 y 500 caracteres.
+              }
+            </div>
+          }
 
-          <div class="row mb-2">
-            <!-- Selector de Tipo de Pregunta -->
+          <div class="row mt-2 mb-2">
             <div class="col-md-8">
               <label class="form-label text-muted small">Tipo de Pregunta</label>
               <select class="form-select" formControlName="type">
@@ -36,22 +121,77 @@
               </select>
             </div>
 
-            <!-- Checkbox de Obligatoriedad -->
             <div class="col-md-4 d-flex align-items-end">
               <div class="form-check mb-2">
                 <input class="form-check-input" type="checkbox" formControlName="required" [id]="'req-' + $index">
-                <label class="form-check-label" [for]="'req-' + $index">
-                  ¿Es obligatoria?
-                </label>
+                <label class="form-check-label" [for]="'req-' + $index">¿Es obligatoria?</label>
               </div>
             </div>
           </div>
 
-          <!-- Opciones para Selección Múltiple (Condicional) -->
           @if (question.get('type')?.value === 'SELECCION_MULTIPLE') {
-            <div class="mt-3 p-3 bg-light rounded border">
-              <label class="form-label small fw-bold">Opciones de respuesta (Ingresa una opción por línea)</label>
-              <textarea class="form-control question-options" formControlName="options" rows="3" placeholder="Opción A&#10;Opción B&#10;Opción C"></textarea>
+            <div class="mt-3 p-3 bg-light rounded border option-builder" formArrayName="options">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <label class="form-label small fw-bold mb-0">Opciones de respuesta</label>
+                <span class="badge text-bg-secondary">
+                  {{ getOpciones(question.get('options')?.value).length }} válidas · {{ getOptionsArray($index).length }} campos
+                </span>
+              </div>
+
+              <div class="option-rows">
+                @for (optCtrl of getOptionsArray($index).controls; track optCtrl; let optIdx = $index) {
+                  <div class="option-row">
+                    <span class="option-row__letter" aria-hidden="true">{{ letraOpcion(optIdx) }}</span>
+                    <input
+                      type="text"
+                      class="form-control option-row__input"
+                      [formControlName]="optIdx"
+                      [maxlength]="maxLongitudOpcion"
+                      [placeholder]="'Opción ' + letraOpcion(optIdx)"
+                      [attr.aria-label]="'Opción ' + letraOpcion(optIdx)"
+                      (blur)="formatearOpcion($index, optIdx)"
+                      (keydown.enter)="onOptionEnter($event, $index, optIdx)"
+                      [class.is-invalid]="isOptionDuplicated($index, optIdx) || (isOptionsInvalid($index) && !optCtrl.value.trim())"
+                    />
+                    @if (getOptionsArray($index).length > minOpciones) {
+                      <button
+                        type="button"
+                        class="btn btn-outline-danger btn-sm option-row__remove"
+                        [title]="'Eliminar opción ' + letraOpcion(optIdx)"
+                        [attr.aria-label]="'Eliminar opción ' + letraOpcion(optIdx)"
+                        (click)="removeOption($index, optIdx)"
+                      >
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              @if (getOptionsArray($index).length < maxOpciones) {
+                <button
+                  type="button"
+                  class="btn btn-outline-primary btn-sm mt-2 d-inline-flex align-items-center gap-1 option-builder__add"
+                  (click)="addOption($index)"
+                >
+                  <i class="bi bi-plus-lg"></i>
+                  Añadir opción {{ letraOpcion(getOptionsArray($index).length) }}
+                </button>
+              }
+
+              @if (isOptionsInvalid($index)) {
+                <div class="invalid-feedback d-block mt-2">
+                  @if (question.hasError('minimoOpciones')) {
+                    Debes completar al menos {{ minOpciones }} opciones válidas (A y B).
+                  } @else if (question.hasError('opcionesDuplicadas')) {
+                    No se permiten opciones repetidas en la misma pregunta.
+                  } @else if (question.hasError('opcionMuyLarga')) {
+                    Ninguna opción puede superar los {{ maxLongitudOpcion }} caracteres.
+                  } @else if (question.hasError('maximoOpciones')) {
+                    Máximo {{ maxOpciones }} opciones por pregunta.
+                  }
+                </div>
+              }
             </div>
           }
 
@@ -77,7 +217,7 @@
     <div class="d-flex flex-wrap gap-2 mt-4 border-top pt-3">
       <button type="button" class="btn btn-secondary" (click)="addQuestion()">Añadir Otra Pregunta</button>
       <button type="button" class="btn btn-outline-secondary" (click)="cancel()" [disabled]="saving()">Cancelar</button>
-      <button type="submit" class="btn btn-success px-4" [disabled]="saving() || surveyForm.invalid">
+      <button type="submit" class="btn btn-success px-4" [disabled]="saving()">
         {{ saving() ? 'Guardando...' : (modoEdicion ? 'Guardar Cambios' : 'Guardar Encuesta') }}
       </button>
     </div>

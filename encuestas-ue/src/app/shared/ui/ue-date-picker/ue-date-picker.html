@@ -1,0 +1,105 @@
+<div class="ue-date-picker" [class.ue-date-picker--open]="abierto()">
+  <div
+    class="ue-date-picker__field form-control"
+    [class.is-invalid]="invalid()"
+    [class.ue-date-picker__field--disabled]="disabled()"
+    (click)="toggleCalendario()"
+  >
+    <i class="bi bi-calendar3 ue-date-picker__icon" aria-hidden="true"></i>
+
+    <button
+      [attr.id]="inputId()"
+      type="button"
+      class="ue-date-picker__trigger"
+      [disabled]="disabled()"
+      [attr.aria-expanded]="abierto()"
+      aria-haspopup="dialog"
+    >
+      @if (fechaLegible()) {
+        <span class="ue-date-picker__value">{{ fechaLegible() }}</span>
+        <span class="ue-date-picker__iso">({{ valorIso() }})</span>
+      } @else {
+        <span class="ue-date-picker__placeholder">{{ placeholder() }}</span>
+      }
+    </button>
+
+    @if (valorIso() && !disabled()) {
+      <button
+        type="button"
+        class="ue-date-picker__clear"
+        title="Quitar fecha"
+        aria-label="Quitar fecha"
+        (click)="limpiarFecha($event)"
+      >
+        <i class="bi bi-x-lg"></i>
+      </button>
+    }
+
+    <span class="ue-date-picker__badge" aria-hidden="true">
+      <i class="bi" [class.bi-chevron-up]="abierto()" [class.bi-chevron-down]="!abierto()"></i>
+    </span>
+  </div>
+
+  @if (abierto()) {
+    <div class="ue-calendar" role="dialog" aria-label="Selector de fecha">
+      <header class="ue-calendar__header">
+        <button
+          type="button"
+          class="ue-calendar__nav"
+          [disabled]="!puedeIrMesAnterior()"
+          aria-label="Mes anterior"
+          (click)="mesAnterior()"
+        >
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <strong class="ue-calendar__title">{{ mesTitulo() }}</strong>
+
+        <button
+          type="button"
+          class="ue-calendar__nav"
+          aria-label="Mes siguiente"
+          (click)="mesSiguiente()"
+        >
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </header>
+
+      <div class="ue-calendar__weekdays" aria-hidden="true">
+        @for (dia of diasSemana; track dia) {
+          <span>{{ dia }}</span>
+        }
+      </div>
+
+      <div class="ue-calendar__grid">
+        @for (cell of diasCalendario(); track cell.iso) {
+          <button
+            type="button"
+            class="ue-calendar__day"
+            [class.ue-calendar__day--muted]="!cell.inCurrentMonth"
+            [class.ue-calendar__day--today]="cell.isToday"
+            [class.ue-calendar__day--selected]="cell.isSelected"
+            [disabled]="cell.isDisabled"
+            [attr.aria-label]="cell.iso"
+            [attr.aria-pressed]="cell.isSelected"
+            (click)="seleccionarDia(cell)"
+          >
+            {{ cell.day }}
+          </button>
+        }
+      </div>
+
+      <footer class="ue-calendar__shortcuts">
+        <button type="button" class="ue-calendar__chip" (click)="seleccionarAtajo(0)">Hoy</button>
+        <button type="button" class="ue-calendar__chip" (click)="seleccionarAtajo(7)">+7 días</button>
+        <button type="button" class="ue-calendar__chip" (click)="seleccionarAtajo(15)">+15 días</button>
+        <button type="button" class="ue-calendar__chip" (click)="seleccionarAtajo(30)">+1 mes</button>
+        @if (valorIso()) {
+          <button type="button" class="ue-calendar__chip ue-calendar__chip--clear" (click)="limpiarFecha()">
+            Limpiar
+          </button>
+        }
+      </footer>
+    </div>
+  }
+</div>

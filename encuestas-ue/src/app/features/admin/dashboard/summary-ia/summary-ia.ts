@@ -5,6 +5,7 @@ import {
   ChatSummaryResponse,
   MAX_CHAT_FOCUS_LENGTH,
 } from '../../../../shared/models/chat.model';
+import { UeLoaderComponent } from '../../../../shared/ui/ue-loader/ue-loader';
 
 const MILISEGUNDOS_POR_DIA = 24 * 60 * 60 * 1000;
 const MAX_DIAS_INCLUSIVOS = 31;
@@ -12,7 +13,7 @@ const MAX_DIAS_INCLUSIVOS = 31;
 @Component({
   selector: 'app-resumen-ia',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, UeLoaderComponent],
   templateUrl: './summary-ia.html',
   styleUrl: './summary-ia.scss',
 })

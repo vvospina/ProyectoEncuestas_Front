@@ -16,6 +16,7 @@ import { ChatWidget } from '../../chat-widget/chat-widget';
 })
 export class AppLayout {
   protected readonly sidebarOpen = signal(false);
+  protected readonly closingSession = signal(false);
 
   constructor(
     private readonly authService: AuthService,
@@ -39,6 +40,9 @@ export class AppLayout {
   }
 
   logout(): void {
-    this.authService.logout();
+    if (this.closingSession()) return;
+    this.closingSession.set(true);
+    this.closeSidebar();
+    void this.authService.logout();
   }
 }

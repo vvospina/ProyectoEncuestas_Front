@@ -4,11 +4,15 @@ import Swal from 'sweetalert2';
 import { Encuesta } from '../../../shared/models/encuesta.models';
 import { OpcionPregunta, Pregunta } from '../../../shared/models/pregunta.model';
 import { DetalleRespuesta, EncuestasService, mensajeError } from '../../../core/services/encuestas.service';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
+import { obtenerLetraOpcion } from '../../admin/surveys/create/survey-form.validators';
+
+const ETIQUETAS_ESCALA = ['Muy en desacuerdo', 'En desacuerdo', 'Neutral', 'De acuerdo', 'Muy de acuerdo'];
 
 @Component({
   selector: 'app-surveys',
   standalone: true,
-  imports: [],
+  imports: [UeLoaderComponent],
   templateUrl: './surveys.html',
   styleUrls: ['./surveys.scss']
 })
@@ -51,6 +55,11 @@ export class SurveysComponent implements OnInit {
           this.router.navigate(['/user/available-surveys']);
           return;
         }
+        if (encuesta.fechaCierre && new Date(encuesta.fechaCierre).getTime() < Date.now()) {
+          Swal.fire('Encuesta cerrada', 'El período para responder esta encuesta ya expiró.', 'info');
+          this.router.navigate(['/user/available-surveys']);
+          return;
+        }
         this.encuesta.set(encuesta);
       },
       error: (err) => {
@@ -90,6 +99,36 @@ export class SurveysComponent implements OnInit {
     this.estrellaHover.set(null);
   }
 
+  /** Letra A, B, C... para las opciones de selección múltiple. */
+  letraOpcion(indice: number): string {
+    return obtenerLetraOpcion(indice);
+  }
+
+  /** Texto descriptivo del valor de escala elegido (1 a 5). */
+  etiquetaEscala(pregunta: Pregunta): string {
+    const valor = this.valorElegidoEscala(pregunta);
+    return valor > 0 ? `Seleccionado: ${valor} — ${ETIQUETAS_ESCALA[valor - 1] ?? ''}` : 'Toca una estrella para calificar del 1 al 5';
+  }
+
+  /** Indica si la pregunta del panel lateral ya tiene respuesta. */
+  estaRespondida(pregunta: Pregunta): boolean {
+    return this.tieneRespuesta(pregunta);
+  }
+
+  /** Porcentaje de preguntas respondidas (barra del panel lateral). */
+  porcentajeCompletado = computed(() => {
+    const total = this.preguntas().length;
+    if (total === 0) return 0;
+    const respondidas = this.preguntas().filter((p) => this.tieneRespuesta(p)).length;
+    return Math.round((respondidas * 100) / total);
+  });
+
+  /** Salta a una pregunta desde el mapa de pasos del panel lateral. */
+  irAPregunta(indice: number): void {
+    if (this.enviando() || indice < 0 || indice >= this.preguntas().length) return;
+    this.indicePreguntaActual.set(indice);
+  }
+
   /** En escala solo se elige una opción; en selección múltiple se pueden marcar varias. */
   elegirOpcion(pregunta: Pregunta, opcionId: number): void {
     this.opcionesElegidas.update((actuales) => {
@@ -108,6 +147,7 @@ export class SurveysComponent implements OnInit {
   }
 
   siguienteOFinalizar(): void {
+    if (this.enviando()) return;
     if (this.esUltimaPregunta()) {
       this.finalizar();
     } else {
@@ -140,12 +180,25 @@ export class SurveysComponent implements OnInit {
 
   private finalizar(): void {
     const encuesta = this.encuesta();
-    if (!encuesta) return;
+    if (!encuesta || this.enviando()) return;
+
+    const faltante = this.preguntas().findIndex((p) => p.requerida && !this.tieneRespuesta(p));
+    if (faltante >= 0) {
+      this.indicePreguntaActual.set(faltante);
+      Swal.fire('Falta una respuesta obligatoria', `Responde la pregunta ${faltante + 1} para poder enviar la encuesta.`, 'warning');
+      return;
+    }
+
+    const detalles = this.construirDetalles();
+    if (detalles.length === 0) {
+      Swal.fire('Responde al menos una pregunta', 'Debes contestar al menos una pregunta antes de enviar la encuesta.', 'warning');
+      return;
+    }
 
     const respondidas = this.preguntas().filter((pregunta) => this.tieneRespuesta(pregunta)).length;
     this.enviando.set(true);
 
-    this.encuestasService.enviarRespuestas(encuesta.id, this.construirDetalles()).subscribe({
+    this.encuestasService.enviarRespuestas(encuesta.id, detalles).subscribe({
       next: () => {
         this.router.navigate(['/user/responder-encuesta', encuesta.id, 'completada'], {
           state: { titulo: encuesta.titulo, total: this.preguntas().length, respondidas },

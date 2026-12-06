@@ -61,10 +61,7 @@
   </form>
 
   @if (cargando()) {
-    <div class="summary-ai__loading" role="status" aria-live="polite">
-      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
-      Generando resumen...
-    </div>
+    <app-ue-loader size="sm" message="Generando resumen con IA..." />
   }
 
   @if (errorMensaje()) {

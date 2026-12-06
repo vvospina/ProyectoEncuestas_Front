@@ -1,0 +1,248 @@
+:host {
+  display: block;
+  --ue-red: #d6002a;
+  --ue-blue: #102482;
+}
+
+.ue-loader-host {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  user-select: none;
+}
+
+.ue-loader-host--fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: radial-gradient(circle at center, rgba(255, 255, 255, 0.97) 0%, rgba(238, 241, 250, 0.97) 100%);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ue-loader-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px;
+}
+
+.logo-stage {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: ueFloatPulse 2.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Aro orbital sutil girando alrededor del logo */
+.orbit-ring {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  border-top-color: rgba(214, 0, 42, 0.35);
+  border-right-color: rgba(16, 36, 130, 0.35);
+  animation: ueRingSpin 2.4s linear infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Burbujas líquidas institucionales */
+.bubble {
+  position: absolute;
+  bottom: 28px;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.bubble--1 {
+  left: 34%;
+  width: 8px;
+  height: 8px;
+  background: rgba(214, 0, 42, 0.45);
+  animation: ueBubbleRise 2.1s ease-in infinite;
+}
+
+.bubble--2 {
+  left: 56%;
+  width: 10px;
+  height: 10px;
+  background: rgba(16, 36, 130, 0.4);
+  animation: ueBubbleRise 2.5s ease-in 0.6s infinite;
+}
+
+.bubble--3 {
+  left: 46%;
+  width: 6px;
+  height: 6px;
+  background: rgba(214, 0, 42, 0.35);
+  animation: ueBubbleRise 1.9s ease-in 1.1s infinite;
+}
+
+/* Capa 1: Logo fantasma */
+.logo-base {
+  position: absolute;
+  inset: 14px;
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  object-fit: contain;
+  filter: grayscale(100%) opacity(0.18);
+  user-select: none;
+}
+
+/* Capas 2 y 3: Logo a color recortado con clip-path: polygon() senoidal */
+.logo-fill-wrapper {
+  position: absolute;
+  inset: 14px;
+  width: calc(100% - 28px);
+  height: calc(100% - 28px);
+  will-change: clip-path;
+}
+
+.logo-fill-wrapper--back {
+  opacity: 0.42;
+}
+
+.logo-color {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Barra de progreso elegante debajo */
+.progress-track {
+  width: 210px;
+  height: 5px;
+  background: rgba(16, 36, 130, 0.12);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: -8px;
+}
+
+.progress-bar {
+  width: 8%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ue-blue), var(--ue-red));
+  border-radius: 99px;
+  box-shadow: 0 0 10px rgba(214, 0, 42, 0.4);
+  will-change: width;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ue-blue);
+  letter-spacing: 0.45px;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.status-percent {
+  color: var(--ue-red);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  min-width: 38px;
+  text-align: left;
+}
+
+.status-subtitle {
+  margin: -4px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  letter-spacing: 0.2px;
+  text-align: center;
+}
+
+/* Tamaños adaptativos */
+.ue-loader-host--sm {
+  .ue-loader-container {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .logo-stage {
+    width: 132px;
+    height: 132px;
+  }
+
+  .progress-track {
+    width: 130px;
+    margin-top: -6px;
+  }
+
+  .status-row {
+    font-size: 11.5px;
+  }
+}
+
+.ue-loader-host--lg {
+  .ue-loader-container {
+    padding: 32px;
+  }
+
+  .logo-stage {
+    width: 256px;
+    height: 256px;
+  }
+
+  .progress-track {
+    width: 224px;
+    margin-top: -10px;
+  }
+}
+
+@keyframes ueFloatPulse {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.02);
+  }
+}
+
+@keyframes ueRingSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ueBubbleRise {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  85% {
+    opacity: 0.4;
+  }
+  100% {
+    transform: translateY(-135px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-stage {
+    animation: none;
+  }
+}

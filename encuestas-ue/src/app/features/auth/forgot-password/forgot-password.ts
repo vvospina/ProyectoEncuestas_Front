@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { institutionalEmailValidator } from '../../../core/auth/institutional-email.validator';
+import { UeLoaderComponent } from '../../../shared/ui/ue-loader/ue-loader';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, UeLoaderComponent],
   templateUrl: './forgot-password.html',
   styleUrl: './forgot-password.scss',
 })
@@ -16,7 +18,7 @@ export class ForgotPasswordComponent {
   auth = inject(AuthService);
 
   form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email]],
+    email: ['', [Validators.required, Validators.email, institutionalEmailValidator]],
   });
 
   constructor() {

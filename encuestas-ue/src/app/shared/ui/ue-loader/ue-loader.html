@@ -1,0 +1,50 @@
+<div
+  class="ue-loader-host"
+  [class.ue-loader-host--fullscreen]="fullscreen()"
+  [class.ue-loader-host--sm]="size() === 'sm'"
+  [class.ue-loader-host--md]="size() === 'md'"
+  [class.ue-loader-host--lg]="size() === 'lg'"
+  role="status"
+  aria-live="polite"
+  [attr.aria-label]="message() || 'Cargando portal Uniempresarial'"
+>
+  <div class="ue-loader-container">
+    <div class="logo-stage" aria-hidden="true">
+      <!-- Aro orbital sutil bicolor en giro constante -->
+      <div class="orbit-ring"></div>
+
+      <!-- Burbujas líquidas ascendentes -->
+      <span class="bubble bubble--1"></span>
+      <span class="bubble bubble--2"></span>
+      <span class="bubble bubble--3"></span>
+
+      <!-- Capa 1: Logo fantasma apagado -->
+      <img src="/img/logo-uniempresarial.png" alt="" class="logo-base" />
+
+      <!-- Capa 2: Ola trasera translúcida (profundidad líquida) -->
+      <div class="logo-fill-wrapper logo-fill-wrapper--back" #backFill>
+        <img src="/img/logo-uniempresarial.png" alt="" class="logo-color" />
+      </div>
+
+      <!-- Capa 3: Ola principal color oficial -->
+      <div class="logo-fill-wrapper logo-fill-wrapper--front" #frontFill>
+        <img src="/img/logo-uniempresarial.png" alt="Uniempresarial" class="logo-color" />
+      </div>
+    </div>
+
+    <!-- Barra de progreso sincronizada -->
+    <div class="progress-track" aria-hidden="true">
+      <div class="progress-bar" #progressBar></div>
+    </div>
+
+    <!-- Estado dinámico + porcentaje -->
+    <div class="status-row">
+      <span class="status-label" #stepText>{{ message() || 'Conectando con Uniempresarial...' }}</span>
+      <span class="status-percent" #percentText>8%</span>
+    </div>
+
+    @if (fullscreen() && subtitle()) {
+      <p class="status-subtitle">{{ subtitle() }}</p>
+    }
+  </div>
+</div>

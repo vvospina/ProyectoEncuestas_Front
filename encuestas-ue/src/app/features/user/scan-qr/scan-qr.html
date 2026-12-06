@@ -1,3 +1,7 @@
+@if (cargando()) {
+  <app-ue-loader [fullscreen]="true" message="Validando encuesta" />
+}
+
 <div class="scan-qr-container">
   <!-- Cabecera principal -->
   <div class="header-section d-flex justify-content-between align-items-start mb-4">
