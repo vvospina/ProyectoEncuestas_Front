@@ -232,7 +232,7 @@ export class AuthService {
       this.currentUser.set(credential.user);
       await this.afterLogin();
     } catch (error) {
-      this.errorMessage.set(this.traducirError(error));
+      this.errorMessage.set(this.traducirErrorMicrosoft(error));
     } finally {
       this.loading.set(false);
     }
@@ -456,6 +456,33 @@ export class AuthService {
           ? `No pudimos iniciar sesión (${code}). Intenta de nuevo.`
           : 'No pudimos iniciar sesión. Intenta de nuevo.';
     }
+  }
+
+  /**
+   * Errores del ingreso con Microsoft. Firebase devuelve auth/invalid-credential también cuando
+   * falla la configuración entre Firebase y Azure (por ejemplo, un secreto vencido), así que aquí
+   * no se habla de contraseñas. El código AADSTS de Azure viene dentro del mensaje.
+   */
+  private traducirErrorMicrosoft(error: unknown): string {
+    const code = (error as { code?: string })?.code ?? '';
+    const mensaje = String((error as { message?: string })?.message ?? '');
+    const MENSAJE_CONFIGURACION =
+      'No se pudo completar el ingreso con Microsoft por un problema de configuración del portal. ' +
+      'Avisa al administrador del sistema; mientras tanto puedes ingresar con tu correo y contraseña.';
+
+    if (/AADSTS(65001|90094|90008)/.test(mensaje)) {
+      console.error('Error de autenticación con Microsoft:', code, error);
+      return 'La universidad aún no ha autorizado esta aplicación en Microsoft. Avisa al administrador del sistema.';
+    }
+    if (/AADSTS(50020|500200)/.test(mensaje)) {
+      console.error('Error de autenticación con Microsoft:', code, error);
+      return `Esa cuenta de Microsoft no pertenece a la universidad. Usa tu cuenta @${ALLOWED_EMAIL_DOMAIN}.`;
+    }
+    if (code === 'auth/invalid-credential' || /AADSTS\d+/.test(mensaje)) {
+      console.error('Error de autenticación con Microsoft:', code, error);
+      return MENSAJE_CONFIGURACION;
+    }
+    return this.traducirError(error);
   }
 
   private traducirErrorRegistro(error: unknown): string {
