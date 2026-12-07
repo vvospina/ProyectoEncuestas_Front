@@ -1,7 +1,7 @@
 import { Injectable, signal, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { Auth, User, browserLocalPersistence, onAuthStateChanged, setPersistence, signInWithEmailAndPassword,
-  signOut, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail, sendEmailVerification } from 'firebase/auth';
+import { Auth, User, browserLocalPersistence, OAuthProvider, onAuthStateChanged, setPersistence, signInWithEmailAndPassword,
+  signInWithPopup, signOut, createUserWithEmailAndPassword, updateProfile, sendPasswordResetEmail, sendEmailVerification } from 'firebase/auth';
 import { firebaseAuth } from '../config/firebase.config';
 import { environment } from '../../../environment/environment';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
@@ -63,7 +63,7 @@ export class AuthService {
 
   constructor(private router: Router) {
     onAuthStateChanged(this.auth, async (user) => {
-      if (!user || !user.emailVerified) {
+      if (!user || !this.correoConfiable(user)) {
         this.currentUser.set(null);
         this.userProfile.set(null);
         this.userRole.set(null);
@@ -212,6 +212,32 @@ export class AuthService {
     }
   }
 
+  async loginWithMicrosoft(): Promise<void> {
+    this.errorMessage.set(null);
+    this.emailVerificationSent.set(null);
+    this.canResendVerification.set(false);
+    this.loading.set(true);
+    try {
+      const provider = new OAuthProvider('microsoft.com');
+      // tenant: solo muestra cuentas del directorio de Microsoft de la universidad
+      provider.setCustomParameters({ prompt: 'select_account', tenant: ALLOWED_EMAIL_DOMAIN });
+
+      await setPersistence(this.auth, browserLocalPersistence);
+      const credential = await signInWithPopup(this.auth, provider);
+      if (!isInstitutionalEmail(credential.user.email)) {
+        await signOut(this.auth);
+        this.errorMessage.set(MENSAJE_DOMINIO_NO_PERMITIDO);
+        return;
+      }
+      this.currentUser.set(credential.user);
+      await this.afterLogin();
+    } catch (error) {
+      this.errorMessage.set(this.traducirError(error));
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
   async resendVerificationEmail(email: string, password: string): Promise<void> {
     this.errorMessage.set(null);
     this.emailVerificationSent.set(null);
@@ -326,7 +352,15 @@ export class AuthService {
   }
   /** Revisa el estado real de Firebase al instante, sin depender del signal. */
   tieneSesionActiva(): boolean {
-    return !!this.auth.currentUser && this.auth.currentUser.emailVerified;
+    return !!this.auth.currentUser && this.correoConfiable(this.auth.currentUser);
+  }
+
+  /**
+   * Firebase marca como "no verificados" los correos institucionales que entran con Microsoft,
+   * aunque Microsoft ya comprobó la identidad. Con correo y contraseña se exige la verificación.
+   */
+  private correoConfiable(user: User): boolean {
+    return user.emailVerified || user.providerData.some((p) => p.providerId === 'microsoft.com');
   }
 
   /** Un usuario inactivado o con dominio no permitido no puede seguir en la aplicación. */
@@ -414,7 +448,9 @@ export class AuthService {
       case 'auth/operation-not-allowed':
         return 'Este método de inicio de sesión aún no está habilitado en Firebase Console → Authentication → Sign-in method.';
       case 'auth/account-exists-with-different-credential':
-        return 'Ya existe una cuenta con ese correo usando otro método de acceso.';
+        return 'Ese correo ya tiene una cuenta con contraseña. Ingresa con tu correo y contraseña.';
+      case 'auth/cancelled-popup-request':
+        return 'Ya hay una ventana de inicio de sesión abierta.';
       default:
         return code
           ? `No pudimos iniciar sesión (${code}). Intenta de nuevo.`
